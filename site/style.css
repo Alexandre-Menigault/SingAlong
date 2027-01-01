@@ -6,8 +6,8 @@
   --ink: light-dark(#1b1724, #f4f2f8);
   --muted: light-dark(#5b5568, #b3aebd);
   --accent: #6a32d1;
-  --link: light-dark(var(--accent), color-mix(in srgb, var(--accent) 45%, white));
 }
+body { --link: light-dark(var(--accent), color-mix(in srgb, var(--accent) 45%, white)); }
 body[data-album="tides"] { --accent: #0d6a72; }
 body[data-album="orchard"] { --accent: #9c3e1c; }
 body[data-album="allotment"] { --accent: #8f1a4f; }
