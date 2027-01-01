@@ -4715,7 +4715,7 @@ dependencies = [
 
 [[package]]
 name = "singalong-cli"
-version = "0.1.0"
+version = "1.0.1"
 dependencies = [
  "clap",
  "singalong-core",
@@ -4723,7 +4723,7 @@ dependencies = [
 
 [[package]]
 name = "singalong-core"
-version = "0.1.0"
+version = "1.0.1"
 dependencies = [
  "directories",
  "image",
@@ -4743,7 +4743,7 @@ dependencies = [
 
 [[package]]
 name = "singalong-ui"
-version = "0.1.0"
+version = "1.0.1"
 dependencies = [
  "async-channel",
  "futures-lite",
