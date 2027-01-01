@@ -1,5 +1,7 @@
 # SingAlong
 
+[![Build](https://github.com/Alexandre-Menigault/SingAlong/actions/workflows/release.yml/badge.svg?event=push)](https://github.com/Alexandre-Menigault/SingAlong/actions/workflows/release.yml)
+
 A desktop audio player for Linux, written in Rust with [Slint](https://slint.dev).
 
 Library cached in SQLite, gapless playback, playlists, synchronised lyrics (view, tap-sync editor, embedded in the file), cover art, media keys and KDE integration (MPRIS), English and French interface.
