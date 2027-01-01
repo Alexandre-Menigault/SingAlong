@@ -1,0 +1,18 @@
+// Couleur d'accent de l'application (les couleurs neutres viennent de `Palette`,
+// qui suit le thème clair/sombre du système). Violet, sauf quand la pochette de la piste en
+// cours en fournit une. Chaque fenêtre a sa propre instance, remplie par le code Rust.
+export global Theme {
+    in property <bool> tinted;
+    in property <color> tint;
+    in property <color> tint-text;
+
+    out property <color> accent: self.tinted ? self.tint : #6a32d1;
+    out property <color> accent-hover: self.tinted ? self.tint.brighter(18%) : #7b46e0;
+    out property <color> accent-pressed: self.tinted ? self.tint.darker(18%) : #5a27b8;
+    // Variante plus claire pour du texte / des icônes (lisible en thème sombre comme clair).
+    out property <color> accent-text: self.tinted ? self.tint-text : #8a5ce6;
+    out property <color> on-accent: #ffffff;
+    out property <color> accent-soft: self.accent.with-alpha(0.25);
+    out property <color> accent-faint: self.accent.with-alpha(0.12);
+    out property <color> danger: #e5484d;
+}

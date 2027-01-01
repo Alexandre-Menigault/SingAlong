@@ -1,0 +1,201 @@
+import { KeyNav } from "../keynav.slint";
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState } from "../app-state.slint";
+import { QueueRowView } from "queue-row.slint";
+
+// File de lecture : en cours / à suivre / ensuite. Liste virtualisée, défilement fluide,
+// glisser-déposer des pistes à venir (poignée ⋮⋮), double-clic = jouer cette piste.
+export component QueueList inherits Rectangle {
+    property <length> row-h: 50px;
+    property <length> view-h: area.height;
+    property <length> content-h: AppState.queue.length * root.row-h;
+    property <length> max-scroll: max(0px, root.content-h - root.view-h);
+    property <length> scroll-target: 0px;
+    property <length> scroll: clamp(root.scroll-target, 0px, root.max-scroll);
+    animate scroll {
+        duration: 170ms;
+        easing: ease-out;
+    }
+    property <int> first: Math.floor(root.scroll / root.row-h);
+    property <int> visible-count: Math.ceil(root.view-h / root.row-h) + 2;
+
+    property <bool> dragging: false;
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    property <length> drag-pointer: 0px;
+
+    // Cible de dépôt : toujours une ligne de piste à venir (les titres de section sont évités).
+    function row-under(y: length) -> int {
+        return clamp(Math.floor((y + root.scroll) / root.row-h), AppState.queue-first-up, AppState.queue.length - 1);
+    }
+    function resolve(t: int) -> int {
+        if (AppState.queue[t].kind != 0) {
+            return t;
+        }
+        return t < root.drag-from ? t + 1 : t - 1;
+    }
+
+    property <int> cursor: -1;
+    // Les titres de section ne sont pas sélectionnables.
+    function step(from: int, d: int) -> int {
+        return from + d < 0 || from + d >= AppState.queue.length ? from
+            : AppState.queue[from + d].kind != 0 ? from + d
+            : from + 2 * d < 0 || from + 2 * d >= AppState.queue.length ? from
+            : from + 2 * d;
+    }
+    function move-to(i: int) {
+        root.cursor = i;
+        if (i * root.row-h < root.scroll-target) {
+            root.scroll-target = i <= 1 ? 0px : i * root.row-h;
+        } else if ((i + 1) * root.row-h > root.scroll-target + root.view-h) {
+            root.scroll-target = (i + 1) * root.row-h - root.view-h;
+        }
+    }
+    function valid() -> bool {
+        return root.cursor >= 0 && root.cursor < AppState.queue.length && AppState.queue[root.cursor].kind != 0;
+    }
+    // Alt+flèches : déplace une piste à venir.
+    function shift-row(d: int) {
+        if (!root.valid() || AppState.queue[root.cursor].up-index < 0) {
+            return;
+        }
+        if (root.step(root.cursor, d) != root.cursor && AppState.queue[root.step(root.cursor, d)].up-index >= 0) {
+            AppState.queue-move(AppState.queue[root.cursor].up-index, AppState.queue[root.step(root.cursor, d)].up-index);
+            root.move-to(root.step(root.cursor, d));
+        }
+    }
+    property <int> restore: KeyNav.restore-token;
+    changed restore => {
+        if (KeyNav.zone == 3) {
+            keys.focus();
+        }
+    }
+
+    area := Rectangle {
+        clip: true;
+        border-radius: 6px;
+        border-width: keys.has-focus ? 1px : 0px;
+        border-color: Theme.accent-text;
+        keys := FocusScope {
+            focus-on-click: false;
+            focus-on-tab-navigation: !KeyNav.modal && AppState.queue.length > 0;
+            focus-gained => {
+                KeyNav.zone = 3;
+                // la ligne 0 est un titre de section
+                root.move-to(root.valid() ? root.cursor : root.step(0, 1));
+            }
+            key-pressed(e) => {
+                if (e.modifiers.control || AppState.queue.length == 0) {
+                    return EventResult.reject;
+                }
+                if (e.modifiers.alt && e.text == Key.UpArrow) {
+                    root.shift-row(-1);
+                } else if (e.modifiers.alt && e.text == Key.DownArrow) {
+                    root.shift-row(1);
+                } else if (e.text == Key.UpArrow) {
+                    root.move-to(root.valid() ? root.step(root.cursor, -1) : root.step(0, 1));
+                } else if (e.text == Key.DownArrow) {
+                    root.move-to(root.valid() ? root.step(root.cursor, 1) : root.step(0, 1));
+                } else if (e.text == Key.Return) {
+                    if (root.valid() && AppState.queue[root.cursor].kind != 1) {
+                        AppState.queue-play(AppState.queue[root.cursor].src);
+                    }
+                } else {
+                    return EventResult.reject;
+                }
+                return EventResult.accept;
+            }
+        }
+        TouchArea {
+            scroll-event(e) => {
+                root.scroll-target = clamp(root.scroll-target - e.delta-y * 0.6, 0px, root.max-scroll);
+                return EventResult.accept;
+            }
+        }
+
+        for k in root.visible-count : Rectangle {
+            property <int> idx: root.first + k;
+            x: 0px;
+            y: idx * root.row-h - root.scroll;
+            width: parent.width - 10px;
+            height: root.row-h;
+
+            if idx < AppState.queue.length : QueueRowView {
+                width: parent.width;
+                height: parent.height;
+                data: AppState.queue[idx];
+                key-cursor: keys.has-focus && root.cursor == idx;
+                drag-source: root.dragging && root.drag-from == idx;
+                drop-line: (root.dragging && root.drag-to == idx && root.drag-from != idx)
+                    ? (root.drag-to < root.drag-from ? 1 : 2) : 0;
+                clicked => {
+                    root.cursor = idx;
+                    keys.focus();
+                }
+                double-clicked => {
+                    if (AppState.queue[idx].kind != 1) {
+                        AppState.queue-play(AppState.queue[idx].src);
+                    }
+                }
+                handle-down => {
+                    root.drag-from = idx;
+                    root.drag-to = idx;
+                    root.dragging = true;
+                }
+                handle-moved(py) => {
+                    if (root.dragging) {
+                        root.drag-pointer = parent.y + py;
+                        root.drag-to = root.resolve(root.row-under(root.drag-pointer));
+                    }
+                }
+                handle-up => {
+                    if (root.dragging && root.drag-from != root.drag-to) {
+                        AppState.queue-move(AppState.queue[root.drag-from].up-index, AppState.queue[root.drag-to].up-index);
+                    }
+                    root.dragging = false;
+                }
+            }
+        }
+
+        Text {
+            visible: AppState.queue.length == 0;
+            text: @tr("The play queue is empty.\nDouble-click a track to fill it.");
+            horizontal-alignment: center;
+            color: Palette.foreground.with-alpha(0.55);
+            wrap: word-wrap;
+            x: 16px;
+            y: 30px;
+            width: parent.width - 32px;
+        }
+
+        // barre de défilement
+        Rectangle {
+            x: parent.width - 8px;
+            width: 8px;
+            height: parent.height;
+            visible: root.max-scroll > 0px;
+            Rectangle {
+                x: 2px;
+                width: 4px;
+                height: max(24px, root.view-h * (root.view-h / root.content-h));
+                y: root.max-scroll > 0px ? (root.scroll / root.max-scroll) * (parent.height - self.height) : 0px;
+                border-radius: 2px;
+                background: Palette.foreground.with-alpha(0.3);
+            }
+        }
+    }
+
+    Timer {
+        interval: 25ms;
+        running: root.dragging;
+        triggered => {
+            if (root.drag-pointer < 36px) {
+                root.scroll-target = clamp(root.scroll-target - 14px, 0px, root.max-scroll);
+            } else if (root.drag-pointer > root.view-h - 36px) {
+                root.scroll-target = clamp(root.scroll-target + 14px, 0px, root.max-scroll);
+            }
+            root.drag-to = root.resolve(root.row-under(root.drag-pointer));
+        }
+    }
+}

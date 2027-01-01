@@ -1,0 +1,60 @@
+export struct TrackRow {
+    title: string,
+    artist: string,
+    album: string,
+    year: string,
+    number: string,
+    duration: string,
+    available: bool,
+    playing: bool,
+    pl-pos: int,
+    selected: bool,
+    favorite: bool,
+    lyric: string,      // extrait des paroles trouvé par la recherche
+}
+
+// kind : 0 = « toutes les pistes », 1 = artiste, 2 = album
+export struct NavItem {
+    kind: int,
+    label: string,
+    detail: string,
+    selected: bool,
+    expanded: bool,
+}
+
+export struct PlaylistItem {
+    id: int,
+    name: string,
+    count: int,
+    selected: bool,
+}
+
+export struct AlbumCard {
+    title: string,
+    subtitle: string,
+    cover: image,
+    has-cover: bool,
+}
+
+export struct SourceDir {
+    path: string,
+    detail: string,
+    missing: bool,
+}
+
+export struct KeyValue {
+    label: string,
+    value: string,
+}
+
+// Ligne de la file de lecture : kind 0 = titre de section · 1 = en cours · 2 = à suivre · 3 = ensuite.
+// `up-index` : position dans la liste « à venir » (0 = prochaine), -1 si non déplaçable ;
+// `src` : index de la piste dans la file (pour la jouer directement).
+export struct QueueRow {
+    kind: int,
+    title: string,
+    artist: string,
+    duration: string,
+    up-index: int,
+    src: int,
+}

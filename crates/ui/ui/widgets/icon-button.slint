@@ -1,0 +1,43 @@
+import { KeyFocus } from "key-focus.slint";
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <length> icon-size: 20px;
+    in property <bool> active: false;
+    in property <bool> enabled: true;
+    in property <color> tint: root.active ? Theme.accent-text : Palette.foreground;
+    in property <bool> persistent: false;
+    in property <bool> tabbable: true;
+    out property <bool> hovered: touch.has-hover;
+    callback clicked();
+
+    width: 36px;
+    height: 36px;
+    border-radius: self.width / 2;
+    background: touch.pressed ? Palette.foreground.with-alpha(0.2)
+        : (touch.has-hover && root.enabled ? Palette.foreground.with-alpha(0.1) : transparent);
+    opacity: root.enabled ? 1.0 : 0.35;
+
+    Image {
+        source: root.icon;
+        width: root.icon-size;
+        height: root.icon-size;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        colorize: root.tint;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    KeyFocus {
+        enabled: root.enabled;
+        persistent: root.persistent;
+        tabbable: root.tabbable;
+        radius: root.width / 2;
+        activated => { root.clicked(); }
+    }
+}

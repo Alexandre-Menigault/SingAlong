@@ -1,0 +1,124 @@
+import { Palette, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { LyricsState } from "../lyrics-state.slint";
+import { AppButton } from "app-button.slint";
+import { KeyFocus } from "key-focus.slint";
+import { TextField } from "text-field.slint";
+
+// Recherche en ligne : formulaire, propositions, puis aperçu avant enregistrement.
+export component LyricsOnline inherits Rectangle {
+    VerticalLayout {
+        spacing: 10px;
+        if LyricsState.online-picked < 0 : Text {
+            text: @tr("Searching sends the title and artist below to lrclib.net.");
+            wrap: word-wrap;
+            color: Palette.foreground.with-alpha(0.65);
+        }
+        if LyricsState.online-picked < 0 : HorizontalLayout {
+            spacing: 8px;
+            title := TextField {
+                horizontal-stretch: 3;
+                placeholder: @tr("Title");
+                text <=> LyricsState.online-title;
+                accepted => { LyricsState.online-search(LyricsState.online-title, LyricsState.online-artist); }
+                // focus donné après l'affichage : Entrée lance la recherche
+                Timer {
+                    interval: 80ms;
+                    running: true;
+                    triggered => {
+                        self.running = false;
+                        title.focus-input();
+                    }
+                }
+            }
+            TextField {
+                horizontal-stretch: 2;
+                placeholder: @tr("Artist");
+                text <=> LyricsState.online-artist;
+                accepted => { LyricsState.online-search(LyricsState.online-title, LyricsState.online-artist); }
+            }
+            AppButton {
+                text: @tr("Search lyrics");
+                primary: true;
+                enabled: !LyricsState.online-busy;
+                clicked => { LyricsState.online-search(LyricsState.online-title, LyricsState.online-artist); }
+            }
+        }
+        if LyricsState.online-picked < 0 && LyricsState.online-message != "" : Text {
+            text: LyricsState.online-message;
+            wrap: word-wrap;
+            color: Palette.foreground;
+        }
+        if LyricsState.online-picked < 0 : ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: 2px;
+                for result[i] in LyricsState.online-results : Rectangle {
+                    height: 46px;
+                    border-radius: 6px;
+                    background: touch.has-hover ? Palette.foreground.with-alpha(0.09) : transparent;
+                    HorizontalLayout {
+                        padding-left: 10px;
+                        padding-right: 18px;
+                        spacing: 10px;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 2px;
+                            Text { text: result.title; color: Palette.foreground; overflow: elide; }
+                            Text { text: result.detail; color: Palette.foreground.with-alpha(0.6); font-size: 12px; overflow: elide; }
+                        }
+                        Text { text: result.kind; color: Palette.foreground.with-alpha(0.6); font-size: 12px; vertical-alignment: center; }
+                    }
+                    touch := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { LyricsState.online-pick(i); }
+                    }
+                    KeyFocus {
+                        radius: 6px;
+                        activated => { LyricsState.online-pick(i); }
+                    }
+                }
+            }
+        }
+        if LyricsState.online-picked >= 0 : ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                Text {
+                    text: LyricsState.online-preview;
+                    horizontal-alignment: center;
+                    wrap: word-wrap;
+                    font-size: 16px;
+                    color: Palette.foreground;
+                }
+            }
+        }
+        if LyricsState.online-picked >= 0 && LyricsState.has-lyrics : Text {
+            text: @tr("Saving replaces the lyrics already in the file.");
+            wrap: word-wrap;
+            color: Palette.foreground.with-alpha(0.65);
+        }
+        if LyricsState.error != "" : Text {
+            text: LyricsState.error;
+            color: Theme.danger;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            AppButton { text: @tr("Cancel"); clicked => { LyricsState.edit-cancel(); } }
+            if LyricsState.online-picked >= 0 : AppButton {
+                text: @tr("Back to results");
+                clicked => { LyricsState.online-pick(-1); }
+            }
+            if LyricsState.online-picked >= 0 : AppButton {
+                text: @tr("Save to file");
+                primary: true;
+                enabled: !LyricsState.saving;
+                clicked => { LyricsState.online-apply(); }
+            }
+        }
+    }
+}

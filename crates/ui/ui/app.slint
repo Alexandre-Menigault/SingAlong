@@ -1,0 +1,206 @@
+import { Palette } from "std-widgets.slint";
+import { Sidebar } from "panels/sidebar.slint";
+import { NowPlayingPanel } from "panels/now-playing-panel.slint";
+import { PlayerBar } from "panels/player-bar.slint";
+import { DialogLayer } from "panels/dialog-layer.slint";
+import { MainView } from "views/main-view.slint";
+import { HelpLayer } from "panels/help-layer.slint";
+import { AppState } from "app-state.slint";
+import { KeyNav } from "keynav.slint";
+import { LyricsState } from "lyrics-state.slint";
+
+// Types et état partagé, exposés au code Rust.
+export { AppState } from "app-state.slint";
+export { LyricsState, LyricRow, EditRow, OnlineRow } from "lyrics-state.slint";
+export { LyricsWindow } from "windows/lyrics-window.slint";
+export { MiniWindow } from "windows/mini-window.slint";
+export { Theme } from "theme.slint";
+export { TrackRow, NavItem, PlaylistItem, AlbumCard, SourceDir, KeyValue, QueueRow } from "structs.slint";
+
+export component AppWindow inherits Window {
+    title: "SingAlong";
+    min-width: 1000px;
+    min-height: 640px;
+    preferred-width: 1360px;
+    preferred-height: 840px;
+    icon: @image-url("icons/app.png");
+    background: Palette.background;
+
+    // Quand l'élément qui avait le focus disparaît, la fenêtre le reprend : sans cela plus
+    // aucune touche n'arriverait aux raccourcis.
+    property <int> view: AppState.main-view;
+    changed view => {
+        if (KeyNav.zone == 0 || KeyNav.zone == 2) {
+            keys.focus();
+        }
+    }
+    property <bool> panel: AppState.right-panel-open;
+    changed panel => {
+        if (!self.panel) {
+            keys.focus();
+        }
+    }
+    property <int> tab: AppState.panel-tab;
+    changed tab => {
+        if (KeyNav.zone == 3) {
+            keys.focus();
+        }
+    }
+    property <bool> modal: KeyNav.modal;
+    changed modal => {
+        if (!self.modal) {
+            keys.focus();
+            KeyNav.restore-token += 1;
+        }
+    }
+
+    // lecture ↔ édition des paroles : les boutons utilisés disparaissent
+    property <int> lyrics-mode: LyricsState.mode;
+    changed lyrics-mode => { keys.focus(); }
+    property <bool> detached: LyricsState.detached;
+    changed detached => { keys.focus(); }
+
+    function focus-zone(zone: int) {
+        KeyNav.zone = zone;
+        KeyNav.restore-token += 1;
+    }
+    function search() {
+        if (AppState.main-view == 0 || AppState.main-view == 1) {
+            KeyNav.search-token += 1;
+        } else {
+            AppState.nav-clicked(0);
+            KeyNav.want-search = true;
+        }
+    }
+    // Raccourcis actifs partout : ils ne reçoivent que les touches que l'élément actif ignore
+    // (un champ de saisie garde donc Espace, les flèches, les lettres…).
+    function shortcut(e: KeyEvent) -> bool {
+        if (e.text == Key.F1) {
+            AppState.help-open = !AppState.help-open;
+            return true;
+        }
+        if (e.text == Key.Escape) {
+            if (AppState.help-open) {
+                AppState.help-open = false;
+            } else if (AppState.dialog-kind != 0) {
+                AppState.dialog-cancelled();
+            } else if (AppState.search-text != "") {
+                AppState.search-text = "";
+                AppState.search-edited("");
+            } else {
+                keys.focus();
+            }
+            return true;
+        }
+        if (KeyNav.modal || e.modifiers.alt || e.modifiers.meta) {
+            return false;
+        }
+        if (e.modifiers.control) {
+            if (e.text == Key.LeftArrow) {
+                AppState.previous();
+            } else if (e.text == Key.RightArrow) {
+                AppState.next();
+            } else if (e.text == Key.UpArrow) {
+                AppState.volume-wheel(120);
+            } else if (e.text == Key.DownArrow) {
+                AppState.volume-wheel(-120);
+            } else if (e.text == "f") {
+                root.search();
+            } else if (e.text == "m") {
+                AppState.open-mini();
+            } else if (e.text == "l") {
+                AppState.open-lyrics();
+            } else if (e.text == "i") {
+                AppState.toggle-right-panel();
+            } else if (e.text == "o") {
+                AppState.open-sources();
+            } else if (e.text == ",") {
+                AppState.open-settings();
+            } else if (e.text == "n") {
+                AppState.new-playlist();
+            } else if (e.text == "q") {
+                AppState.quit();
+            } else {
+                return false;
+            }
+            return true;
+        }
+        if (e.text == " ") {
+            AppState.toggle-play();
+        } else if (e.text == Key.LeftArrow) {
+            AppState.seek-relative(-5000);
+        } else if (e.text == Key.RightArrow) {
+            AppState.seek-relative(5000);
+        } else if (e.text == "m") {
+            AppState.toggle-mute();
+        } else if (e.text == "s") {
+            AppState.toggle-shuffle();
+        } else if (e.text == "r") {
+            AppState.cycle-repeat();
+        } else if (e.text == "/") {
+            root.search();
+        } else if (e.text == "?") {
+            AppState.help-open = true;
+        } else if (e.text == Key.F5) {
+            AppState.rescan-all();
+        } else if (e.text == Key.F6) {
+            // bibliothèque → liste centrale → file de lecture → …
+            if (KeyNav.zone == 4) {
+                root.focus-zone(2);
+            } else if (KeyNav.zone == 2 && AppState.right-panel-open) {
+                AppState.panel-tab = 1;
+                queue-focus.running = true;
+            } else {
+                root.focus-zone(4);
+            }
+        } else {
+            return false;
+        }
+        return true;
+    }
+    // la file n'existe qu'une fois son onglet affiché
+    queue-focus := Timer {
+        interval: 60ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.focus-zone(3);
+        }
+    }
+
+    keys := FocusScope {
+        focus-on-tab-navigation: false;
+        key-pressed(e) => {
+            return root.shortcut(e) ? EventResult.accept : EventResult.reject;
+        }
+        Timer {
+            interval: 100ms;
+            running: true;
+            triggered => {
+                self.running = false;
+                keys.focus();
+            }
+        }
+
+        VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            HorizontalLayout {
+                vertical-stretch: 1;
+                Sidebar { }
+                MainView { horizontal-stretch: 1; }
+                NowPlayingPanel { }
+            }
+            PlayerBar { }
+        }
+
+        DialogLayer {
+            width: parent.width;
+            height: parent.height;
+        }
+        if AppState.help-open : HelpLayer {
+            width: parent.width;
+            height: parent.height;
+        }
+    }
+}

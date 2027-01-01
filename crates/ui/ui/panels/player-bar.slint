@@ -1,0 +1,174 @@
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { KeyFocus } from "../widgets/key-focus.slint";
+import { AppState } from "../app-state.slint";
+import { IconButton } from "../widgets/icon-button.slint";
+import { SeekBar } from "../widgets/seek-bar.slint";
+import { CoverImage } from "../widgets/cover-image.slint";
+
+// Barre du bas : piste en cours, contrôles, progression, volume (clic sur l'icône = muet).
+export component PlayerBar inherits Rectangle {
+    height: 96px;
+    background: Palette.alternate-background;
+
+    Rectangle {
+        height: 1px;
+        y: 0px;
+        background: Palette.border;
+    }
+
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 16px;
+
+        HorizontalLayout {
+            width: 330px;
+            spacing: 12px;
+            CoverImage {
+                width: 70px;
+                height: 70px;
+                source: AppState.np-cover;
+                has-image: AppState.np-has-cover;
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text { text: AppState.np-title; font-weight: 700; overflow: elide; }
+                Text { text: AppState.np-artist; overflow: elide; }
+                Text { text: AppState.np-album; font-size: 12px; color: Palette.foreground.with-alpha(0.6); overflow: elide; }
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 4px;
+            HorizontalLayout {
+                alignment: center;
+                spacing: 8px;
+                VerticalLayout { alignment: center; IconButton { persistent: true; icon: @image-url("../icons/shuffle.svg"); active: AppState.shuffle; clicked => { AppState.toggle-shuffle(); } } }
+                VerticalLayout { alignment: center; IconButton { persistent: true; icon: @image-url("../icons/prev.svg"); enabled: AppState.has-track; clicked => { AppState.previous(); } } }
+                IconButton {
+                    persistent: true;
+                    icon: AppState.playing ? @image-url("../icons/pause.svg") : @image-url("../icons/play.svg");
+                    width: 44px;
+                    height: 44px;
+                    icon-size: 28px;
+                    clicked => { AppState.toggle-play(); }
+                }
+                VerticalLayout { alignment: center; IconButton { persistent: true; icon: @image-url("../icons/next.svg"); enabled: AppState.has-track; clicked => { AppState.next(); } } }
+                VerticalLayout {
+                    alignment: center;
+                    IconButton {
+                        persistent: true;
+                        icon: AppState.repeat == 1 ? @image-url("../icons/repeat-one.svg") : @image-url("../icons/repeat.svg");
+                        active: AppState.repeat != 0;
+                        clicked => { AppState.cycle-repeat(); }
+                    }
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                Text { text: AppState.position-text; width: 48px; horizontal-alignment: right; vertical-alignment: center; font-size: 12px; }
+                SeekBar {
+                    persistent: true;
+                    horizontal-stretch: 1;
+                    enabled: AppState.has-track && AppState.duration > 0;
+                    value: AppState.duration > 0 ? AppState.position / AppState.duration : 0;
+                    released(v) => { AppState.seek(v); }
+                }
+                // clic molette : bascule entre la durée de la piste et le temps restant
+                Rectangle {
+                    width: 52px;
+                    Text {
+                        text: AppState.show-remaining ? AppState.remaining-text : AppState.duration-text;
+                        vertical-alignment: center;
+                        height: parent.height;
+                        font-size: 12px;
+                    }
+                    KeyFocus {
+                        persistent: true;
+                        activated => { AppState.show-remaining = !AppState.show-remaining; }
+                    }
+                    TouchArea {
+                        pointer-event(e) => {
+                            if (e.button == PointerEventButton.middle && e.kind == PointerEventKind.down) {
+                                AppState.show-remaining = !AppState.show-remaining;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            width: 280px;
+            // Le centre de cette rangée est celui de la barre de progression (colonne du milieu).
+            HorizontalLayout {
+                y: 44px;
+                height: 32px;
+                spacing: 6px;
+                IconButton {
+                    persistent: true;
+                    icon: (AppState.muted || AppState.volume <= 0) ? @image-url("../icons/volume-off.svg") : @image-url("../icons/volume.svg");
+                    width: 32px;
+                    height: 32px;
+                    icon-size: 20px;
+                    active: AppState.muted;
+                    clicked => { AppState.toggle-mute(); }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    SeekBar {
+                        persistent: true;
+                        wheel: true;
+                        key-step: 0.05;
+                        scrolled(d) => { AppState.volume-wheel(d); }
+                        value: AppState.muted ? 0 : AppState.volume;
+                        changed(v) => { AppState.volume-changed(v); }
+                        released(v) => { AppState.volume-released(v); }
+                    }
+                }
+                IconButton {
+                    persistent: true;
+                    icon: @image-url("../icons/lyrics.svg");
+                    width: 32px;
+                    height: 32px;
+                    icon-size: 20px;
+                    active: AppState.lyrics-selected;
+                    clicked => { AppState.open-lyrics(); }
+                }
+                IconButton {
+                    persistent: true;
+                    icon: @image-url("../icons/info.svg");
+                    width: 32px;
+                    height: 32px;
+                    icon-size: 20px;
+                    active: AppState.right-panel-open;
+                    clicked => { AppState.toggle-right-panel(); }
+                }
+                IconButton {
+                    persistent: true;
+                    icon: @image-url("../icons/mini.svg");
+                    width: 32px;
+                    height: 32px;
+                    icon-size: 20px;
+                    clicked => { AppState.open-mini(); }
+                }
+            }
+            Text {
+                // message d'état : au-dessus, à hauteur des boutons de lecture
+                y: 7px;
+                width: parent.width;
+                height: 34px;
+                vertical-alignment: center;
+                text: AppState.status;
+                font-size: 12px;
+                color: Palette.foreground.with-alpha(0.75);
+                wrap: word-wrap;
+                overflow: elide;
+            }
+        }
+    }
+}

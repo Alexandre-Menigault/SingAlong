@@ -1,0 +1,50 @@
+import { Palette, ScrollView } from "std-widgets.slint";
+import { LyricsState } from "../lyrics-state.slint";
+import { AppButton } from "app-button.slint";
+
+// Publication sur LRCLIB : ce qui va partir, puis confirmation.
+export component LyricsPublish inherits Rectangle {
+    VerticalLayout {
+        spacing: 10px;
+        Text {
+            text: @tr("What follows will be published on lrclib.net, where anyone can read it. SingAlong cannot remove it afterwards. Only publish lyrics you are allowed to share.");
+            wrap: word-wrap;
+            color: Palette.foreground.with-alpha(0.65);
+        }
+        Text {
+            text: LyricsState.publish-info;
+            wrap: word-wrap;
+            font-weight: 600;
+            color: Palette.foreground;
+        }
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                Text {
+                    text: LyricsState.online-preview;
+                    wrap: word-wrap;
+                    color: Palette.foreground;
+                }
+            }
+        }
+        Text {
+            text: LyricsState.online-message;
+            wrap: word-wrap;
+            color: Palette.foreground;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            AppButton {
+                text: LyricsState.publish-ready || LyricsState.online-busy ? @tr("Cancel") : @tr("Close");
+                clicked => { LyricsState.edit-cancel(); }
+            }
+            if LyricsState.publish-ready : AppButton {
+                text: @tr("Publish");
+                primary: true;
+                clicked => { LyricsState.publish-send(); }
+            }
+        }
+    }
+}

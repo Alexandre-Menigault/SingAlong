@@ -1,0 +1,310 @@
+import { KeyNav } from "../keynav.slint";
+import { Palette, ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState } from "../app-state.slint";
+import { IconButton } from "../widgets/icon-button.slint";
+import { AppButton } from "../widgets/app-button.slint";
+
+// Barre latérale : bibliothèque (artistes → albums), playlists, accès aux dossiers sources.
+// Clic = afficher · double-clic = remplacer la liste de lecture par cet élément.
+export component Sidebar inherits Rectangle {
+    property <int> nav-cursor: 0;
+    property <int> pl-cursor: 0;
+    function nav-move(to: int) {
+        root.nav-cursor = clamp(to, 0, AppState.nav.length - 1);
+        if (root.nav-cursor * 30px < -nav-list.content-y) {
+            nav-list.content-y = -root.nav-cursor * 30px;
+        } else if ((root.nav-cursor + 1) * 30px > -nav-list.content-y + nav-list.visible-height) {
+            nav-list.content-y = nav-list.visible-height - (root.nav-cursor + 1) * 30px;
+        }
+    }
+    function nav-parent(from: int) -> int {
+        // l'artiste d'un album est la première ligne « artiste » au-dessus de lui
+        return from <= 0 || AppState.nav[from].kind == 1 ? from
+            : AppState.nav[from - 1].kind == 1 ? from - 1
+            : from >= 2 && AppState.nav[from - 2].kind == 1 ? from - 2
+            : from >= 3 && AppState.nav[from - 3].kind == 1 ? from - 3
+            : max(0, from - 4);
+    }
+    function pl-move(to: int) {
+        root.pl-cursor = clamp(to, 0, AppState.playlists.length - 1);
+        if (root.pl-cursor * 32px < -pl-list.content-y) {
+            pl-list.content-y = -root.pl-cursor * 32px;
+        } else if ((root.pl-cursor + 1) * 32px > -pl-list.content-y + pl-list.visible-height) {
+            pl-list.content-y = pl-list.visible-height - (root.pl-cursor + 1) * 32px;
+        }
+    }
+    property <int> restore: KeyNav.restore-token;
+    changed restore => {
+        if (KeyNav.zone == 4) {
+            nav-keys.focus();
+        } else if (KeyNav.zone == 5) {
+            pl-keys.focus();
+        }
+    }
+
+    width: 280px;
+    background: Palette.alternate-background;
+
+    VerticalLayout {
+        padding: 12px;
+        spacing: 6px;
+
+        Text {
+            text: "SingAlong";
+            font-size: 22px;
+            font-weight: 700;
+        }
+        Text {
+            text: @tr("LIBRARY");
+            font-size: 11px;
+            color: Palette.foreground.with-alpha(0.6);
+        }
+        Rectangle {
+            vertical-stretch: 3;
+            border-radius: 6px;
+            border-width: nav-keys.has-focus ? 1px : 0px;
+            border-color: Theme.accent-text;
+            nav-keys := FocusScope {
+                focus-on-click: false;
+                focus-on-tab-navigation: !KeyNav.modal;
+                focus-gained => {
+                    KeyNav.zone = 4;
+                    root.nav-move(root.nav-cursor);
+                }
+                key-pressed(e) => {
+                    if (e.modifiers.control || AppState.nav.length == 0) {
+                        return EventResult.reject;
+                    }
+                    if (e.text == Key.UpArrow) {
+                        root.nav-move(root.nav-cursor - 1);
+                    } else if (e.text == Key.DownArrow) {
+                        root.nav-move(root.nav-cursor + 1);
+                    } else if (e.text == Key.Home) {
+                        root.nav-move(0);
+                    } else if (e.text == Key.End) {
+                        root.nav-move(AppState.nav.length - 1);
+                    } else if (e.text == Key.Return && e.modifiers.shift) {
+                        AppState.nav-played(root.nav-cursor);
+                    } else if (e.text == Key.Return) {
+                        AppState.nav-clicked(root.nav-cursor);
+                    } else if (e.text == Key.RightArrow) {
+                        if (AppState.nav[root.nav-cursor].kind == 1 && !AppState.nav[root.nav-cursor].expanded) {
+                            AppState.nav-toggle(root.nav-cursor);
+                        } else {
+                            root.nav-move(root.nav-cursor + 1);
+                        }
+                    } else if (e.text == Key.LeftArrow) {
+                        if (AppState.nav[root.nav-cursor].kind == 1 && AppState.nav[root.nav-cursor].expanded) {
+                            AppState.nav-toggle(root.nav-cursor);
+                        } else {
+                            root.nav-move(root.nav-parent(root.nav-cursor));
+                        }
+                    } else {
+                        return EventResult.reject;
+                    }
+                    return EventResult.accept;
+                }
+            }
+            nav-list := ListView {
+            for item[i] in AppState.nav : Rectangle {
+                height: 30px;
+                border-radius: 6px;
+                background: item.selected ? Theme.accent-soft
+                    : (nav-touch.has-hover ? Palette.foreground.with-alpha(0.07) : transparent);
+                border-width: nav-keys.has-focus && root.nav-cursor == i ? 2px : 0px;
+                border-color: Theme.accent-text;
+                nav-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.nav-cursor = i;
+                        nav-keys.focus();
+                        AppState.nav-clicked(i);
+                    }
+                    double-clicked => { AppState.nav-played(i); }
+                }
+                HorizontalLayout {
+                    padding-left: 4px + (item.kind == 2 ? 22px : 0px);
+                    padding-right: 8px;
+                    spacing: 2px;
+                    if item.kind == 1 : Rectangle {
+                        width: 22px;
+                        Text {
+                            text: item.expanded ? "▾" : "▸";
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            color: Palette.foreground.with-alpha(0.7);
+                        }
+                        TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { AppState.nav-toggle(i); }
+                        }
+                    }
+                    if item.kind != 1 : Rectangle { width: item.kind == 0 ? 6px : 0px; }
+                    Text {
+                        text: item.label;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        font-weight: item.kind == 0 ? 600 : 400;
+                    }
+                    Text {
+                        text: item.detail;
+                        vertical-alignment: center;
+                        font-size: 11px;
+                        color: Palette.foreground.with-alpha(0.5);
+                    }
+                }
+            }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 4px;
+            Text {
+                text: @tr("PLAYLISTS");
+                font-size: 11px;
+                color: Palette.foreground.with-alpha(0.6);
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            IconButton {
+                icon: @image-url("../icons/plus.svg");
+                width: 28px;
+                height: 28px;
+                icon-size: 18px;
+                persistent: true;
+                clicked => { AppState.new-playlist(); }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 2;
+            border-radius: 6px;
+            border-width: pl-keys.has-focus ? 1px : 0px;
+            border-color: Theme.accent-text;
+            pl-keys := FocusScope {
+                focus-on-click: false;
+                focus-on-tab-navigation: !KeyNav.modal && AppState.playlists.length > 0;
+                focus-gained => {
+                    KeyNav.zone = 5;
+                    root.pl-move(root.pl-cursor);
+                }
+                key-pressed(e) => {
+                    if (e.modifiers.control || AppState.playlists.length == 0) {
+                        return EventResult.reject;
+                    }
+                    if (e.text == Key.UpArrow) {
+                        root.pl-move(root.pl-cursor - 1);
+                    } else if (e.text == Key.DownArrow) {
+                        root.pl-move(root.pl-cursor + 1);
+                    } else if (e.text == Key.Home) {
+                        root.pl-move(0);
+                    } else if (e.text == Key.End) {
+                        root.pl-move(AppState.playlists.length - 1);
+                    } else if (e.text == Key.Return && e.modifiers.shift) {
+                        AppState.playlist-played(AppState.playlists[min(root.pl-cursor, AppState.playlists.length - 1)].id);
+                    } else if (e.text == Key.Return) {
+                        AppState.playlist-clicked(AppState.playlists[min(root.pl-cursor, AppState.playlists.length - 1)].id);
+                    } else if (e.text == Key.F2 || e.text == Key.Delete) {
+                        // renommer / supprimer agissent sur la playlist affichée
+                        AppState.playlist-clicked(AppState.playlists[min(root.pl-cursor, AppState.playlists.length - 1)].id);
+                        if (e.text == Key.F2) {
+                            AppState.rename-playlist();
+                        } else {
+                            AppState.delete-playlist();
+                        }
+                    } else {
+                        return EventResult.reject;
+                    }
+                    return EventResult.accept;
+                }
+            }
+            pl-list := ListView {
+            for pl[i] in AppState.playlists : Rectangle {
+                height: 32px;
+                border-radius: 6px;
+                background: pl.selected ? Theme.accent-soft
+                    : (pl-touch.has-hover ? Palette.foreground.with-alpha(0.07) : transparent);
+                border-width: pl-keys.has-focus && root.pl-cursor == i ? 2px : 0px;
+                border-color: Theme.accent-text;
+                pl-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        root.pl-cursor = i;
+                        pl-keys.focus();
+                        AppState.playlist-clicked(pl.id);
+                    }
+                    double-clicked => { AppState.playlist-played(pl.id); }
+                }
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 4px;
+                    spacing: 4px;
+                    Text {
+                        text: pl.name;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    if !pl.selected : Text {
+                        text: pl.count;
+                        vertical-alignment: center;
+                        font-size: 11px;
+                        color: Palette.foreground.with-alpha(0.5);
+                    }
+                    if pl.selected : IconButton {
+                        icon: @image-url("../icons/edit.svg");
+                        width: 26px;
+                        height: 26px;
+                        icon-size: 16px;
+                        y: (parent.height - self.height) / 2;
+                        tabbable: false; // F2
+                        clicked => { AppState.rename-playlist(); }
+                    }
+                    if pl.selected : IconButton {
+                        icon: @image-url("../icons/delete.svg");
+                        width: 26px;
+                        height: 26px;
+                        icon-size: 16px;
+                        y: (parent.height - self.height) / 2;
+                        tabbable: false; // Suppr
+                        clicked => { AppState.delete-playlist(); }
+                    }
+                }
+            }
+            }
+        }
+
+        AppButton {
+            text: @tr("Lyrics");
+            persistent: true;
+            icon: @image-url("../icons/lyrics.svg");
+            primary: AppState.lyrics-selected;
+            clicked => { AppState.open-lyrics(); }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            AppButton {
+                text: @tr("Source folders");
+                persistent: true;
+                icon: @image-url("../icons/folder.svg");
+                primary: AppState.sources-selected;
+                horizontal-stretch: 1;
+                clicked => { AppState.open-sources(); }
+            }
+            AppButton {
+                icon: @image-url("../icons/refresh.svg");
+                persistent: true;
+                enabled: !AppState.scanning;
+                clicked => { AppState.rescan-all(); }
+            }
+        }
+        AppButton {
+            text: @tr("Settings");
+            persistent: true;
+            icon: @image-url("../icons/settings.svg");
+            primary: AppState.settings-selected;
+            clicked => { AppState.open-settings(); }
+        }
+    }
+}

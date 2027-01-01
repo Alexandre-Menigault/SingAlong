@@ -1,0 +1,29 @@
+import { Palette } from "std-widgets.slint";
+
+// Pochette carrée (recadrée) avec une pastille « note de musique » si l'image manque.
+export component CoverImage inherits Rectangle {
+    in property <image> source;
+    in property <bool> has-image: false;
+    in property <length> radius: 6px;
+
+    background: Palette.foreground.with-alpha(0.08);
+    border-radius: root.radius;
+    clip: true;
+
+    Image {
+        source: @image-url("../icons/music.svg");
+        width: parent.width * 0.38;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        colorize: Palette.foreground.with-alpha(0.3);
+        visible: !root.has-image;
+    }
+    Image {
+        source: root.source;
+        width: parent.width;
+        height: parent.height;
+        image-fit: cover;
+        visible: root.has-image;
+    }
+}

@@ -1,0 +1,108 @@
+import { Palette } from "std-widgets.slint";
+
+// Ligne de paroles affichée : `start` / `units` en « unités de ligne » (une ligne longue en vaut 2 ou 3).
+export struct LyricRow {
+    text: string,
+}
+
+// Ligne en cours de synchronisation.
+export struct EditRow {
+    text: string,
+    time-text: string,
+    marked: bool,
+    blank: bool,
+}
+
+// État des paroles. Chaque fenêtre (principale, flottante) a sa propre instance : le code Rust
+// remplit les deux de la même manière.
+export struct OnlineRow {
+    title: string,
+    detail: string,
+    kind: string,
+}
+
+export global LyricsState {
+    // ---- fond : pochette floutée de la piste en cours, sous un voile sombre (lecture seule)
+    in property <image> backdrop;
+    in property <bool> has-backdrop;
+    in property <bool> backdrop-dark;          // vrai : texte clair par-dessus
+    out property <float> backdrop-shade: 0.15; // opacité du voile
+    out property <bool> over-cover: self.has-backdrop && self.mode == 0;
+    // couleur du texte et des icônes, lisible sur le fond courant
+    out property <color> ink: self.over-cover ? (self.backdrop-dark ? #ffffff : #111111) : Palette.foreground;
+
+    // ---- paroles de la piste en cours
+    in property <[LyricRow]> rows;
+    in property <int> current: -1;
+    in property <bool> synced;
+    in property <bool> has-lyrics;
+
+    // ---- édition : 0 lecture · 1 texte · 2 synchronisation · 3 recherche en ligne · 4 publication
+    in property <int> mode: 0;
+    in-out property <string> edit-text;
+    in property <[EditRow]> edit-rows;
+    in property <int> edit-cursor;
+    in property <int> edit-marked;
+    in property <int> edit-total;
+    in property <string> error;
+    in property <bool> saving;
+    in property <int> tap-offset: -150;       // ms ajoutées à l'instant de chaque repère
+
+    // ---- recherche en ligne
+    in-out property <string> online-title;
+    in-out property <string> online-artist;
+    in property <[OnlineRow]> online-results;
+    in property <int> online-picked: -1;       // proposition affichée en aperçu
+    in property <string> online-preview;
+    in property <string> online-message;
+    in property <bool> online-busy;
+
+    // ---- publication (aperçu, message et attente : ceux de la recherche)
+    in property <string> publish-info;
+    in property <bool> publish-ready;          // rien en ligne : confirmation possible
+
+    // ---- fenêtre
+    in property <bool> detached;
+    in-out property <bool> fullscreen;
+    in property <bool> idle;                   // curseur immobile ou sorti de la fenêtre
+    // plein écran inactif : il ne reste que les paroles (pas pendant leur édition)
+    out property <bool> immersive: self.idle && self.fullscreen && self.mode == 0;
+
+    // ---- lecture en cours (barre de la fenêtre flottante)
+    in property <bool> has-track;
+    in property <string> title;
+    in property <string> artist;
+    in property <string> album;
+    in property <bool> playing;
+    in property <float> position;
+    in property <float> duration;
+    in property <string> position-text: "0:00";
+    in property <string> duration-text: "0:00";
+
+    callback line-clicked(int);
+    callback edit();
+    callback edit-cancel();
+    callback to-sync(string);
+    callback to-text();
+    callback tap-offset-changed(int);
+    callback tap-down();
+    callback tap-up();
+    callback seek-relative(int);
+    callback clear-marks();
+    callback replay-line(int);                 // synchronisation : réécouter à partir de cette ligne
+    callback save();
+    callback save-plain(string);
+    callback online-open();
+    callback online-search(string, string);
+    callback online-pick(int);
+    callback online-apply();
+    callback publish-open();
+    callback publish-send();
+    callback detach();
+    callback attach();
+    callback toggle-fullscreen();
+    callback toggle-play();
+    callback next();
+    callback previous();
+    callback seek(float);
+}

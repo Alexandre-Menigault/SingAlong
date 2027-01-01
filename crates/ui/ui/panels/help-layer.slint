@@ -1,0 +1,96 @@
+import { Palette } from "std-widgets.slint";
+import { AppState } from "../app-state.slint";
+import { AppButton } from "../widgets/app-button.slint";
+
+component Line inherits HorizontalLayout {
+    in property <string> keys;
+    in property <string> what;
+    spacing: 12px;
+    Text { text: root.keys; width: 190px; font-weight: 700; font-size: 12px; }
+    Text { text: root.what; font-size: 12px; horizontal-stretch: 1; overflow: elide; }
+}
+
+component Title inherits Text {
+    font-size: 13px;
+    font-weight: 700;
+    color: Palette.foreground.with-alpha(0.6);
+}
+
+// Liste des raccourcis clavier (F1 ou ?).
+export component HelpLayer inherits Rectangle {
+    background: #000000a0;
+    TouchArea { clicked => { AppState.help-open = false; } }
+
+    Rectangle {
+        width: 860px;
+        height: 500px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        background: Palette.background;
+        border-radius: 10px;
+        border-width: 1px;
+        border-color: Palette.border;
+        TouchArea { }
+
+        VerticalLayout {
+            padding: 24px;
+            spacing: 14px;
+            Text { text: @tr("Keyboard shortcuts"); font-size: 18px; font-weight: 700; }
+            HorizontalLayout {
+                spacing: 32px;
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 7px;
+                    Title { text: @tr("Playback"); }
+                    Line { keys: @tr("Space"); what: @tr("Play / pause"); }
+                    Line { keys: "← →"; what: @tr("Back / forward 5 s"); }
+                    Line { keys: "Ctrl + ← →"; what: @tr("Previous / next track"); }
+                    Line { keys: "Ctrl + ↑ ↓"; what: @tr("Volume"); }
+                    Line { keys: "M · S · R"; what: @tr("Mute · shuffle · repeat"); }
+                    Title { text: @tr("Window"); }
+                    Line { keys: "Ctrl + F  ·  /"; what: @tr("Search"); }
+                    Line { keys: "Ctrl + L"; what: @tr("Lyrics"); }
+                    Line { keys: "Ctrl + I"; what: @tr("Now playing panel"); }
+                    Line { keys: "Ctrl + O"; what: @tr("Source folders"); }
+                    Line { keys: "Ctrl + ,"; what: @tr("Settings"); }
+                    Line { keys: "F5"; what: @tr("Rescan"); }
+                    Line { keys: "Ctrl + Q"; what: @tr("Quit"); }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    spacing: 7px;
+                    Title { text: @tr("Navigation"); }
+                    Line { keys: @tr("Tab · Shift + Tab"); what: @tr("Next / previous control"); }
+                    Line { keys: "F6"; what: @tr("Library ↔ list ↔ queue"); }
+                    Line { keys: "↑ ↓ ← →"; what: @tr("Move in a list or grid"); }
+                    Line { keys: @tr("Enter"); what: @tr("Open or play"); }
+                    Line { keys: @tr("Shift + Enter"); what: @tr("Play an artist, album or playlist"); }
+                    Line { keys: "Alt + ↑ ↓"; what: @tr("Reorder (playlist, queue)"); }
+                    Line { keys: "+"; what: @tr("Add the track to a playlist"); }
+                    Line { keys: "Q"; what: @tr("Add to queue"); }
+                    Line { keys: "F"; what: @tr("Add to or remove from favorites"); }
+                    Line { keys: "Ctrl+M"; what: @tr("Mini player"); }
+                    Line { keys: @tr("Shift + ↑ ↓, Ctrl + A"); what: @tr("Select several tracks"); }
+                    Line { keys: @tr("Shift + F10"); what: @tr("Track menu"); }
+                    Line { keys: @tr("Delete"); what: @tr("Remove from the list"); }
+                    Line { keys: "F2"; what: @tr("Rename the playlist"); }
+                    Line { keys: "Ctrl + N"; what: @tr("New playlist"); }
+                    Line { keys: @tr("Escape"); what: @tr("Close, clear the search"); }
+                    Line { keys: "F1  ·  ?"; what: @tr("This help"); }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                close := AppButton { text: @tr("Close"); in-dialog: true; clicked => { AppState.help-open = false; } }
+                Timer {
+                    interval: 60ms;
+                    running: true;
+                    triggered => {
+                        self.running = false;
+                        close.focus-button();
+                    }
+                }
+            }
+        }
+    }
+}

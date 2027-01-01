@@ -1,0 +1,59 @@
+import { KeyFocus } from "key-focus.slint";
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+// Ligne de choix exclusif (bouton radio) avec un libellé et un détail optionnel.
+export component OptionRow inherits Rectangle {
+    in property <string> text;
+    in property <string> detail;
+    in property <bool> selected;
+    callback clicked();
+    public function focus-row() {
+        keys.focus();
+    }
+
+    height: 44px;
+    border-radius: 8px;
+    background: touch.has-hover ? Palette.foreground.with-alpha(0.08) : transparent;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        alignment: start;
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 9px;
+            border-width: 2px;
+            border-color: root.selected ? Theme.accent : Palette.foreground.with-alpha(0.5);
+            Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: Theme.accent;
+                visible: root.selected;
+            }
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            color: Palette.foreground;
+        }
+        Text {
+            text: root.detail;
+            vertical-alignment: center;
+            color: Palette.foreground.with-alpha(0.55);
+            font-size: 12px;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    keys := KeyFocus {
+        radius: 8px;
+        activated => { root.clicked(); }
+    }
+}

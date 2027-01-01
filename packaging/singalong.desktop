@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=SingAlong
+GenericName=Lecteur audio
+Comment=Lecteur audio avec paroles synchronisées
+Exec=singalong-ui
+Icon=singalong
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+StartupWMClass=singalong
+StartupNotify=true

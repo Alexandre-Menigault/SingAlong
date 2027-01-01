@@ -1,0 +1,164 @@
+import { KeyNav } from "../keynav.slint";
+import { Theme } from "../theme.slint";
+import { LyricsState } from "../lyrics-state.slint";
+import { AppButton } from "app-button.slint";
+
+// Affichage des paroles : la ligne courante reste centrée (défilement animé) ; clic sur une
+// ligne synchronisée = aller à ce moment ; molette = parcourir.
+export component LyricsReader inherits Rectangle {
+    in property <int> current-line: LyricsState.current;
+    changed current-line => { root.manual = 0px; }
+
+    property <length> font: clamp(root.width / 24, 20px, 54px);
+    property <length> line-h: root.font * 1.75;
+    property <length> content-h: lines.preferred-height;
+    property <length> manual: 0px;
+    property <length> low: LyricsState.synced ? -root.content-h : min(0px, root.height - root.content-h - 96px);
+    // milieu de la ligne courante dans la colonne, rapporté par la ligne elle-même
+    property <length> current-center;
+    property <length> target-y: LyricsState.synced
+        ? root.height / 2 - (root.current-line >= 0 ? root.current-center : root.line-h / 2) + root.manual
+        : clamp(48px + root.manual, min(48px, root.height - root.content-h - 48px), 48px);
+
+    clip: true;
+
+    // ↑ ↓ : ligne précédente / suivante (paroles synchronisées), sinon défilement.
+    function step(d: int) {
+        if (LyricsState.synced && LyricsState.rows.length > 0) {
+            LyricsState.line-clicked(clamp(root.current-line + d, 0, LyricsState.rows.length - 1));
+        } else {
+            root.manual = clamp(root.manual - d * root.line-h, root.low, root.content-h);
+        }
+    }
+    property <int> restore: KeyNav.restore-token;
+    changed restore => {
+        if (KeyNav.zone == 2) {
+            keys.focus();
+        }
+    }
+    keys := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: !KeyNav.modal && LyricsState.has-lyrics;
+        focus-gained => { KeyNav.zone = 2; }
+        key-pressed(e) => {
+            if (e.modifiers.control) {
+                return EventResult.reject;
+            }
+            if (e.text == Key.UpArrow) {
+                root.step(-1);
+            } else if (e.text == Key.DownArrow) {
+                root.step(1);
+            } else {
+                return EventResult.reject;
+            }
+            return EventResult.accept;
+        }
+    }
+    if keys.has-focus && !LyricsState.immersive : Rectangle {
+        border-width: 1px;
+        border-radius: 8px;
+        border-color: Theme.accent-text;
+    }
+
+    TouchArea {
+        scroll-event(e) => {
+            root.manual = clamp(root.manual + e.delta-y * 0.8, root.low, root.content-h);
+            return EventResult.accept;
+        }
+    }
+
+    lines := VerticalLayout {
+        y: root.target-y;
+        x: 0px;
+        width: parent.width;
+        height: self.preferred-height;
+        animate y {
+            duration: 380ms;
+            easing: ease-in-out;
+        }
+        for row[i] in LyricsState.rows : Rectangle {
+            property <bool> is-current: i == root.current-line;
+            property <length> middle: self.y + self.height / 2;
+            changed middle => {
+                if (self.is-current) {
+                    root.current-center = self.middle;
+                }
+            }
+            // ligne devenue courante : sa position est lue une fois la mise en page faite
+            init => { settle.running = true; }
+            changed is-current => { settle.running = true; }
+            settle := Timer {
+                interval: 16ms;
+                running: false;
+                triggered => {
+                    self.running = false;
+                    if (parent.is-current) {
+                        root.current-center = parent.middle;
+                    }
+                }
+            }
+
+            // Gabarit invisible, à la taille de la ligne courante (la plus grande) : la hauteur
+            // suit le nombre réel de retours à la ligne et ne bouge pas quand la ligne s'allume.
+            VerticalLayout {
+                padding-left: 40px;
+                padding-right: 40px;
+                padding-top: root.font * 0.3;
+                padding-bottom: root.font * 0.3;
+                Text {
+                    text: row.text;
+                    wrap: word-wrap;
+                    font-size: root.font * 1.15;
+                    font-weight: 700;
+                    color: transparent;
+                }
+            }
+            Text {
+                x: 40px;
+                width: parent.width - 80px;
+                height: parent.height;
+                text: row.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                font-size: (LyricsState.synced && i == root.current-line) ? root.font * 1.15 : root.font;
+                font-weight: (LyricsState.synced && i == root.current-line) ? 700 : 500;
+                // sur la pochette, l'accent manque de contraste : la ligne courante est en pleine encre
+                color: !LyricsState.synced ? LyricsState.ink
+                    : (i == root.current-line ? (LyricsState.over-cover ? LyricsState.ink : Theme.accent-text)
+                    : LyricsState.ink.with-alpha(i < root.current-line ? (LyricsState.over-cover ? 0.45 : 0.3)
+                        : (LyricsState.over-cover ? 0.7 : 0.55)));
+                animate font-size {
+                    duration: 250ms;
+                }
+                animate color {
+                    duration: 250ms;
+                }
+            }
+            TouchArea {
+                enabled: LyricsState.synced;
+                mouse-cursor: pointer;
+                clicked => { LyricsState.line-clicked(i); }
+            }
+        }
+    }
+
+    if !LyricsState.has-lyrics : VerticalLayout {
+        alignment: center;
+        spacing: 14px;
+        Text {
+            text: LyricsState.has-track ? @tr("No lyrics for this track.") : @tr("Play a track to show its lyrics.");
+            horizontal-alignment: center;
+            font-size: 18px;
+            color: LyricsState.ink.with-alpha(0.75);
+        }
+        if LyricsState.has-track : HorizontalLayout {
+            alignment: center;
+            AppButton {
+                text: @tr("Add lyrics");
+                primary: true;
+                clicked => { LyricsState.edit(); }
+            }
+        }
+    }
+}

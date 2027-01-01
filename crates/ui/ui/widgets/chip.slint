@@ -1,0 +1,35 @@
+import { KeyFocus } from "key-focus.slint";
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active: false;
+    in property <bool> persistent: false;
+    callback clicked();
+
+    height: 28px;
+    border-radius: 14px;
+    background: root.active ? Theme.accent
+        : (touch.has-hover ? Palette.foreground.with-alpha(0.15) : Palette.foreground.with-alpha(0.08));
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Text {
+            text: root.text;
+            font-size: 12px;
+            vertical-alignment: center;
+            color: root.active ? Theme.on-accent : Palette.foreground;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    KeyFocus {
+        persistent: root.persistent;
+        radius: 14px;
+        activated => { root.clicked(); }
+    }
+}

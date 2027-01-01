@@ -1,0 +1,151 @@
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { TrackRow } from "../structs.slint";
+import { Cell } from "cell.slint";
+import { IconButton } from "icon-button.slint";
+
+// Une ligne de la liste de pistes (la poignée ≡ sert au glisser-déposer dans une playlist).
+export component TrackRowView inherits Rectangle {
+    in property <TrackRow> data;
+    in property <bool> key-cursor;          // ligne du curseur clavier
+    in property <bool> odd;                 // lignes alternées : foncé puis clair
+    in property <bool> in-playlist;
+    in property <bool> can-reorder;
+    in property <bool> drag-source;
+    in property <int> drop-line: 0;          // 0 aucune · 1 au-dessus · 2 en dessous
+    callback clicked();
+    callback select(int);                    // mode de sélection (voir AppState)
+    callback menu(length, length);           // clic droit, position dans la ligne
+    callback double-clicked();
+    callback add();
+    callback remove();
+    callback favorite();
+    callback handle-down();
+    callback handle-moved(length);
+    callback handle-up();
+    // survol d'un champ (texte vide : plus aucun), avec la position du pointeur dans la ligne
+    callback hint(string, length);
+
+    pure function over(x: length, width: length) -> bool {
+        return row-touch.mouse-x >= x && row-touch.mouse-x < x + width;
+    }
+    property <string> hovered-text: !row-touch.has-hover ? ""
+        : root.over(title-cell.x, title-cell.width) ? root.data.title
+        : root.over(artist-cell.x, artist-cell.width) ? root.data.artist
+        : root.over(album-cell.x, album-cell.width) ? root.data.album
+        : root.over(year-cell.x, year-cell.width) ? root.data.year
+        : root.over(duration-cell.x, duration-cell.width) ? root.data.duration
+        : "";
+    changed hovered-text => { root.hint(root.hovered-text, row-touch.mouse-x); }
+
+    property <color> fg: root.data.available ? Palette.foreground : Palette.foreground.with-alpha(0.4);
+
+    border-radius: 6px;
+    border-width: root.key-cursor ? 2px : 0px;
+    border-color: Theme.accent-text;
+    background: root.data.selected ? Palette.foreground.with-alpha(0.16)
+        : (root.data.playing ? Theme.accent-soft
+        : (row-touch.has-hover ? Palette.foreground.with-alpha(0.09)
+        : (root.odd ? Palette.foreground.with-alpha(0.045) : transparent)));
+    opacity: root.drag-source ? 0.45 : 1.0;
+
+    row-touch := TouchArea {
+        clicked => { root.clicked(); }
+        pointer-event(e) => {
+            if (e.kind != PointerEventKind.down) {
+                return;
+            }
+            if (e.button == PointerEventButton.left) {
+                root.select((e.modifiers.control ? 1 : 0) + (e.modifiers.shift ? 2 : 0));
+            } else if (e.button == PointerEventButton.right) {
+                // hors sélection, le clic droit ne vise que cette ligne
+                if (!root.data.selected) {
+                    root.select(0);
+                }
+                root.menu(self.mouse-x, self.mouse-y);
+            }
+        }
+        double-clicked => { root.double-clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 8px;
+        spacing: 8px;
+        if root.can-reorder : Rectangle {
+            width: 22px;
+            Image {
+                source: @image-url("../icons/drag.svg");
+                width: 18px;
+                height: 18px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                colorize: Palette.foreground.with-alpha(handle.has-hover ? 0.8 : 0.4);
+            }
+            handle := TouchArea {
+                mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+                pointer-event(e) => {
+                    if (e.button == PointerEventButton.left) {
+                        if (e.kind == PointerEventKind.down) {
+                            root.handle-down();
+                        } else if (e.kind == PointerEventKind.up) {
+                            root.handle-up();
+                        }
+                    }
+                }
+                moved => { root.handle-moved(self.mouse-y); }
+            }
+        }
+        Cell { fixed: 40px; text: root.data.playing ? "▶" : root.data.number; align: right; text-color: root.data.playing ? Theme.accent-text : root.fg; }
+        title-cell := Cell { stretch: 3; text: root.data.title; detail: root.data.lyric; weight: root.data.playing ? 600 : 400; text-color: root.fg; }
+        artist-cell := Cell { stretch: 2; text: root.data.artist; text-color: root.fg; }
+        album-cell := Cell { stretch: 2; text: root.data.album; text-color: root.fg; }
+        year-cell := Cell { fixed: 56px; text: root.data.year; text-color: root.fg; }
+        duration-cell := Cell { fixed: 60px; text: root.data.duration; align: right; text-color: root.fg; }
+        Rectangle {
+            width: 28px;
+            heart := IconButton {
+                visible: root.data.favorite || row-touch.has-hover || self.hovered;
+                icon: root.data.favorite ? @image-url("../icons/heart.svg") : @image-url("../icons/heart-outline.svg");
+                active: root.data.favorite;
+                width: 28px;
+                height: 28px;
+                icon-size: 16px;
+                tabbable: false; // touche F
+                x: 0px;
+                y: (parent.height - self.height) / 2;
+                clicked => { root.favorite(); }
+            }
+        }
+        Rectangle {
+            width: 36px;
+            if root.in-playlist : IconButton {
+                icon: @image-url("../icons/close.svg");
+                width: 28px;
+                height: 28px;
+                icon-size: 16px;
+                tabbable: false; // Suppr
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                clicked => { root.remove(); }
+            }
+            if !root.in-playlist : IconButton {
+                icon: @image-url("../icons/plus.svg");
+                width: 28px;
+                height: 28px;
+                icon-size: 18px;
+                tabbable: false; // touche +
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                clicked => { root.add(); }
+            }
+        }
+    }
+    // repère de dépôt pendant un glisser-déposer
+    Rectangle {
+        height: 3px;
+        y: root.drop-line == 1 ? 0px : parent.height - 3px;
+        background: Theme.accent-text;
+        border-radius: 1.5px;
+        visible: root.drop-line != 0;
+    }
+}

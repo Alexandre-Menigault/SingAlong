@@ -1,0 +1,50 @@
+import { Palette, TextEdit } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { LyricsState } from "../lyrics-state.slint";
+import { AppButton } from "app-button.slint";
+
+// Étape 1 de l'édition : saisie du texte des paroles.
+export component LyricsTextEditor inherits Rectangle {
+    VerticalLayout {
+        spacing: 10px;
+        Text {
+            text: @tr("Type or paste the lyrics: one line per sung line. Empty lines are ignored during synchronisation.");
+            wrap: word-wrap;
+            color: Palette.foreground.with-alpha(0.65);
+        }
+        editor := TextEdit {
+            vertical-stretch: 1;
+            text <=> LyricsState.edit-text;
+            font-size: 16px;
+        }
+        if LyricsState.error != "" : Text {
+            text: LyricsState.error;
+            color: Theme.danger;
+            wrap: word-wrap;
+        }
+        // focus donné après l'affichage : la saisie commence sans la souris
+        Timer {
+            interval: 80ms;
+            running: true;
+            triggered => {
+                self.running = false;
+                editor.focus();
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: end;
+            AppButton { text: @tr("Cancel"); clicked => { LyricsState.edit-cancel(); } }
+            AppButton {
+                text: @tr("Save as plain text");
+                enabled: !LyricsState.saving;
+                clicked => { LyricsState.save-plain(LyricsState.edit-text); }
+            }
+            AppButton {
+                text: @tr("Synchronise →");
+                primary: true;
+                clicked => { LyricsState.to-sync(LyricsState.edit-text); }
+            }
+        }
+    }
+}

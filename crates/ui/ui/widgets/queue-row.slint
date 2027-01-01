@@ -1,0 +1,112 @@
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { QueueRow } from "../structs.slint";
+
+// Une ligne de la file de lecture (titre de section, piste en cours, à suivre, ensuite).
+// La poignée ⋮⋮ sert au glisser-déposer des pistes à venir.
+export component QueueRowView inherits Rectangle {
+    in property <QueueRow> data;
+    in property <bool> drag-source;
+    in property <int> drop-line: 0;          // 0 aucune · 1 au-dessus · 2 en dessous
+    in property <bool> key-cursor;
+    callback clicked();
+    callback double-clicked();
+    callback handle-down();
+    callback handle-moved(length);
+    callback handle-up();
+
+    border-radius: 6px;
+    border-width: root.key-cursor ? 2px : 0px;
+    border-color: Theme.accent-text;
+    background: root.data.kind == 1 ? Theme.accent-soft
+        : (touch.has-hover && root.data.kind != 0 ? Palette.foreground.with-alpha(0.08) : transparent);
+    opacity: root.drag-source ? 0.45 : 1.0;
+
+    touch := TouchArea {
+        enabled: root.data.kind != 0;
+        clicked => { root.clicked(); }
+        double-clicked => { root.double-clicked(); }
+    }
+
+    if root.data.kind == 0 : Text {
+        x: 10px;
+        height: parent.height;
+        text: root.data.title;
+        font-size: 11px;
+        font-weight: 700;
+        color: Palette.foreground.with-alpha(0.55);
+        vertical-alignment: center;
+    }
+
+    if root.data.kind != 0 : HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 10px;
+        spacing: 6px;
+        if root.data.kind >= 2 : Rectangle {
+            width: 22px;
+            Image {
+                source: @image-url("../icons/drag.svg");
+                width: 18px;
+                height: 18px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                colorize: Palette.foreground.with-alpha(handle.has-hover ? 0.8 : 0.4);
+            }
+            handle := TouchArea {
+                mouse-cursor: self.pressed ? MouseCursor.grabbing : MouseCursor.grab;
+                pointer-event(e) => {
+                    if (e.button == PointerEventButton.left) {
+                        if (e.kind == PointerEventKind.down) {
+                            root.handle-down();
+                        } else if (e.kind == PointerEventKind.up) {
+                            root.handle-up();
+                        }
+                    }
+                }
+                moved => { root.handle-moved(self.mouse-y); }
+            }
+        }
+        if root.data.kind == 1 : Rectangle {
+            width: 22px;
+            Image {
+                source: @image-url("../icons/play.svg");
+                width: 18px;
+                height: 18px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                colorize: Theme.accent-text;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px;
+            Text {
+                text: root.data.title;
+                font-size: 13px;
+                font-weight: root.data.kind == 1 ? 700 : 500;
+                overflow: elide;
+            }
+            Text {
+                text: root.data.artist;
+                font-size: 11px;
+                color: Palette.foreground.with-alpha(0.6);
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.data.duration;
+            font-size: 11px;
+            color: Palette.foreground.with-alpha(0.6);
+            vertical-alignment: center;
+        }
+    }
+
+    Rectangle {
+        height: 3px;
+        y: root.drop-line == 1 ? 0px : parent.height - 3px;
+        background: Theme.accent-text;
+        border-radius: 1.5px;
+        visible: root.drop-line != 0;
+    }
+}

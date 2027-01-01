@@ -1,0 +1,10 @@
+fn main() {
+    // Textes sources en anglais ; le catalogue français est partagé avec le code Rust
+    // (`singalong_core::i18n`) dans crates/core/i18n.
+    let config = slint_build::CompilerConfiguration::new()
+        .with_style("fluent".into())
+        .with_bundled_translations("../core/i18n")
+        .with_default_translation_context(slint_build::DefaultTranslationContext::None);
+    slint_build::compile_with_config("ui/app.slint", config).unwrap();
+    println!("cargo:rerun-if-changed=../core/i18n");
+}

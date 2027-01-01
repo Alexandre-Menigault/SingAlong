@@ -1,0 +1,96 @@
+import { KeyFocus } from "key-focus.slint";
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+// Barre de progression / volume : `changed` pendant le glissement, `released` au relâchement.
+export component SeekBar inherits Rectangle {
+    in property <float> value;
+    in property <bool> enabled: true;
+    in property <color> ink: Palette.foreground; // couleur de la partie non parcourue
+    in property <color> fill: Theme.accent;        // partie parcourue
+    // Molette sur la barre (ex. volume) : `scrolled` reçoit le delta brut (>0 = vers le haut).
+    in property <bool> wheel: false;
+    in property <bool> persistent: false;
+    in property <float> key-step: 0.02;       // pas des flèches quand la barre a le focus
+    callback scrolled(float);
+    callback changed(float);
+    callback released(float);
+
+    property <bool> dragging: false;
+    property <float> drag-value: 0;
+    function nudge(d: float) {
+        root.changed(clamp(root.value + d, 0, 1));
+        root.released(clamp(root.value + d, 0, 1));
+    }
+    property <float> shown: root.dragging ? root.drag-value : clamp(root.value, 0, 1);
+
+    height: 20px;
+    opacity: root.enabled ? 1.0 : 0.4;
+
+    Rectangle {
+        y: (parent.height - self.height) / 2;
+        height: 4px;
+        border-radius: 2px;
+        background: root.ink.with-alpha(0.2);
+        Rectangle {
+            x: 0px;
+            width: parent.width * root.shown;
+            height: parent.height;
+            border-radius: 2px;
+            background: root.fill;
+        }
+    }
+    Rectangle {
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: root.fill == Theme.accent ? Theme.accent-text : root.fill;
+        x: (root.width - self.width) * root.shown;
+        y: (root.height - self.height) / 2;
+        visible: root.enabled && (touch.has-hover || root.dragging);
+    }
+    touch := TouchArea {
+        enabled: root.enabled || root.wheel;
+        mouse-cursor: pointer;
+        scroll-event(e) => {
+            if (root.wheel) {
+                root.scrolled(e.delta-y / 1px);
+                return EventResult.accept;
+            }
+            return EventResult.reject;
+        }
+        pointer-event(e) => {
+            if (e.button == PointerEventButton.left) {
+                if (e.kind == PointerEventKind.down) {
+                    root.dragging = true;
+                    root.drag-value = clamp(self.mouse-x / self.width, 0, 1);
+                    root.changed(root.drag-value);
+                } else if (e.kind == PointerEventKind.up) {
+                    root.dragging = false;
+                    root.released(root.drag-value);
+                }
+            }
+        }
+        moved => {
+            if (root.dragging) {
+                root.drag-value = clamp(self.mouse-x / self.width, 0, 1);
+                root.changed(root.drag-value);
+            }
+        }
+    }
+    KeyFocus {
+        enabled: root.enabled;
+        persistent: root.persistent;
+        key-pressed(e) => {
+            if (e.text == Key.LeftArrow && !e.modifiers.control) {
+                root.nudge(-root.key-step);
+                return EventResult.accept;
+            }
+            if (e.text == Key.RightArrow && !e.modifiers.control) {
+                root.nudge(root.key-step);
+                return EventResult.accept;
+            }
+            return EventResult.reject;
+        }
+    }
+}

@@ -1,0 +1,93 @@
+import { Palette } from "std-widgets.slint";
+import { LyricsState } from "../lyrics-state.slint";
+import { CoverImage } from "../widgets/cover-image.slint";
+import { IconButton } from "../widgets/icon-button.slint";
+import { MiniPlayer } from "../widgets/mini-player.slint";
+
+// Mini-lecteur (Échap ou Ctrl+M : revenir à la fenêtre principale).
+export component MiniWindow inherits Window {
+    in property <image> art;
+    in property <bool> has-art;
+    callback restore();
+    callback quit();
+
+    title: "SingAlong";
+    icon: @image-url("../icons/app.png");
+    background: Palette.background;
+    min-width: 380px;
+    preferred-width: 440px;
+    min-height: 152px;
+    preferred-height: 152px;
+    always-on-top: true; // sans effet sous certains compositeurs (Wayland)
+
+    keys := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.Escape || (e.modifiers.control && e.text == "m")) {
+                root.restore();
+            } else if (e.modifiers.control && e.text == "q") {
+                root.quit();
+            } else if (e.text == " ") {
+                LyricsState.toggle-play();
+            } else if (e.modifiers.control && e.text == Key.LeftArrow) {
+                LyricsState.previous();
+            } else if (e.modifiers.control && e.text == Key.RightArrow) {
+                LyricsState.next();
+            } else if (e.text == Key.LeftArrow) {
+                LyricsState.seek-relative(-5000);
+            } else if (e.text == Key.RightArrow) {
+                LyricsState.seek-relative(5000);
+            } else {
+                return EventResult.reject;
+            }
+            return EventResult.accept;
+        }
+        Timer {
+            interval: 120ms;
+            running: true;
+            triggered => {
+                self.running = false;
+                keys.focus();
+            }
+        }
+        // même fond que les paroles : pochette floutée sous un voile
+        if LyricsState.over-cover : Image {
+            width: parent.width;
+            height: parent.height;
+            source: LyricsState.backdrop;
+            image-fit: cover;
+        }
+        if LyricsState.over-cover : Rectangle {
+            background: Colors.black.with-alpha(LyricsState.backdrop-shade);
+        }
+        VerticalLayout {
+            padding: 12px;
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 12px;
+                CoverImage {
+                    width: 68px;
+                    height: 68px;
+                    source: root.art;
+                    has-image: root.has-art;
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text { text: LyricsState.title; color: LyricsState.ink; font-size: 15px; font-weight: 700; overflow: elide; }
+                    Text { text: LyricsState.artist; color: LyricsState.ink; overflow: elide; }
+                    Text { text: LyricsState.album; color: LyricsState.ink.with-alpha(0.7); font-size: 12px; overflow: elide; }
+                }
+                VerticalLayout {
+                    alignment: start;
+                    IconButton {
+                        icon: @image-url("../icons/fullscreen.svg");
+                        tint: LyricsState.ink;
+                        clicked => { root.restore(); }
+                    }
+                }
+            }
+            MiniPlayer { }
+        }
+    }
+}

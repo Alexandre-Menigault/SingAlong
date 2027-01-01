@@ -1,0 +1,159 @@
+import { Palette, ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState } from "../app-state.slint";
+import { AppButton } from "../widgets/app-button.slint";
+import { TextField } from "../widgets/text-field.slint";
+
+// Boîte de dialogue modale (saisie, confirmation, choix d'une playlist).
+export component DialogLayer inherits Rectangle {
+    property <int> pick: 0;                  // choix d'une playlist au clavier
+    if AppState.dialog-kind != 0 : Rectangle {
+        background: #000000a0;
+        TouchArea { clicked => { AppState.dialog-cancelled(); } }
+
+        Rectangle {
+            width: 440px;
+            // Hauteur calculée à la main : la déduire du contenu (texte à retour à la ligne)
+            // crée une boucle de dépendances dans les layouts de Slint.
+            height: 40px + 28px
+                + (AppState.dialog-message != "" ? 52px : 0px)
+                + (AppState.dialog-kind == 1 ? 48px : 0px)
+                + (AppState.dialog-error != "" ? 40px : 0px)
+                + (AppState.dialog-kind == 3 ? min(220px, AppState.playlists.length * 34px) + 40px : 0px)
+                + 46px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2.4;
+            background: Palette.background;
+            border-radius: 10px;
+            border-width: 1px;
+            border-color: Palette.border;
+            TouchArea { }
+
+            VerticalLayout {
+                padding: 20px;
+                spacing: 12px;
+                Text { text: AppState.dialog-title; font-size: 18px; font-weight: 700; wrap: word-wrap; }
+                if AppState.dialog-message != "" : Text {
+                    text: AppState.dialog-message;
+                    wrap: word-wrap;
+                    color: Palette.foreground.with-alpha(0.8);
+                }
+                if AppState.dialog-kind == 1 : HorizontalLayout {
+                    spacing: 8px;
+                    input := TextField {
+                        horizontal-stretch: 1;
+                        clearable: false;
+                        text <=> AppState.dialog-text;
+                        accepted(t) => { AppState.dialog-accepted(t); }
+                    }
+                    // Focus donné juste après l'affichage (un `init` ici boucle dans les layouts).
+                    Timer {
+                        interval: 60ms;
+                        running: true;
+                        triggered => {
+                            input.focus-input();
+                            self.running = false;
+                        }
+                    }
+                    if AppState.dialog-browse : AppButton {
+                        text: @tr("Browse…");
+                        in-dialog: true;
+                        clicked => { AppState.browse-folder(); }
+                    }
+                }
+                if AppState.dialog-error != "" : Text {
+                    text: AppState.dialog-error;
+                    color: Theme.danger;
+                    wrap: word-wrap;
+                }
+                if AppState.dialog-kind == 3 : VerticalLayout {
+                    spacing: 2px;
+                    // ↑ ↓ puis Entrée ; la dernière entrée crée une playlist
+                    picker := FocusScope {
+                        height: 0px;
+                        key-pressed(e) => {
+                            if (e.text == Key.UpArrow) {
+                                root.pick = max(0, root.pick - 1);
+                            } else if (e.text == Key.DownArrow) {
+                                root.pick = min(AppState.playlists.length, root.pick + 1);
+                            } else if (e.text == Key.Return) {
+                                if (root.pick < AppState.playlists.length) {
+                                    AppState.choose-playlist(AppState.playlists[root.pick].id);
+                                } else {
+                                    AppState.choose-new-playlist();
+                                }
+                            } else {
+                                return EventResult.reject;
+                            }
+                            picks.content-y = min(0px, picks.visible-height - (min(root.pick, AppState.playlists.length - 1) + 1) * 34px);
+                            return EventResult.accept;
+                        }
+                    }
+                    Timer {
+                        interval: 60ms;
+                        running: true;
+                        triggered => {
+                            self.running = false;
+                            root.pick = 0;
+                            picker.focus();
+                        }
+                    }
+                    picks := ListView {
+                        height: min(220px, AppState.playlists.length * 34px);
+                        for pl[i] in AppState.playlists : Rectangle {
+                            height: 34px;
+                            border-radius: 6px;
+                            background: pick-touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent;
+                            border-width: picker.has-focus && root.pick == i ? 2px : 0px;
+                            border-color: Theme.accent-text;
+                            HorizontalLayout {
+                                padding-left: 10px;
+                                padding-right: 10px;
+                                Text { text: pl.name; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                                Text { text: pl.count; vertical-alignment: center; font-size: 11px; color: Palette.foreground.with-alpha(0.5); }
+                            }
+                            pick-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { AppState.choose-playlist(pl.id); }
+                            }
+                        }
+                    }
+                    Rectangle {
+                        height: 34px;
+                        border-radius: 6px;
+                        background: new-touch.has-hover ? Palette.foreground.with-alpha(0.1) : transparent;
+                        border-width: picker.has-focus && root.pick == AppState.playlists.length ? 2px : 0px;
+                        border-color: Theme.accent-text;
+                        Text { x: 10px; text: @tr("＋ New playlist…"); vertical-alignment: center; color: Theme.accent-text; }
+                        new-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { AppState.choose-new-playlist(); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 8px;
+                    cancel := AppButton { text: @tr("Cancel"); in-dialog: true; clicked => { AppState.dialog-cancelled(); } }
+                    // Confirmation : le focus va sur « Annuler », le choix sans risque.
+                    Timer {
+                        interval: 60ms;
+                        running: true;
+                        triggered => {
+                            self.running = false;
+                            if (AppState.dialog-kind == 2) {
+                                cancel.focus-button();
+                            }
+                        }
+                    }
+                    if AppState.dialog-kind != 3 : AppButton {
+                        text: AppState.dialog-ok;
+                        primary: true;
+                        in-dialog: true;
+                        clicked => { AppState.dialog-accepted(AppState.dialog-text); }
+                    }
+                }
+            }
+        }
+    }
+}

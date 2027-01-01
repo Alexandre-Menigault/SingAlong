@@ -1,0 +1,131 @@
+import { KeyNav } from "../keynav.slint";
+import { Palette, ListView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState } from "../app-state.slint";
+import { AppButton } from "../widgets/app-button.slint";
+import { IconButton } from "../widgets/icon-button.slint";
+
+// Gestion des dossiers de musique (sources de la bibliothèque).
+export component SourcesView inherits Rectangle {
+    property <int> cursor: 0;
+    function current() -> int {
+        return clamp(root.cursor, 0, AppState.sources.length - 1);
+    }
+    property <int> restore: KeyNav.restore-token;
+    changed restore => {
+        if (KeyNav.zone == 2) {
+            keys.focus();
+        }
+    }
+    VerticalLayout {
+        spacing: 14px;
+
+        Text {
+            text: @tr("These folders are scanned at launch: added, changed or removed files are picked up automatically.");
+            color: Palette.foreground.with-alpha(0.65);
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            alignment: start;
+            AppButton {
+                text: @tr("Add a folder");
+                icon: @image-url("../icons/folder-add.svg");
+                primary: true;
+                clicked => { AppState.add-source(); }
+            }
+            AppButton {
+                text: @tr("Rescan all");
+                icon: @image-url("../icons/refresh.svg");
+                enabled: !AppState.scanning && AppState.sources.length > 0;
+                clicked => { AppState.rescan-all(); }
+            }
+        }
+
+        if AppState.sources.length == 0 : Rectangle {
+            vertical-stretch: 1;
+            Text {
+                text: @tr("No folders yet.\nAdd the folder that contains your music to fill the library.");
+                horizontal-alignment: center;
+                color: Palette.foreground.with-alpha(0.55);
+                wrap: word-wrap;
+                x: 20px;
+                y: 40px;
+                width: parent.width - 40px;
+            }
+        }
+        keys := FocusScope {
+            height: 0px;
+            focus-on-click: false;
+            focus-on-tab-navigation: !KeyNav.modal && AppState.sources.length > 0;
+            focus-gained => { KeyNav.zone = 2; }
+            key-pressed(e) => {
+                if (e.modifiers.control || AppState.sources.length == 0) {
+                    return EventResult.reject;
+                }
+                if (e.text == Key.UpArrow) {
+                    root.cursor = max(0, root.current() - 1);
+                } else if (e.text == Key.DownArrow) {
+                    root.cursor = min(AppState.sources.length - 1, root.current() + 1);
+                } else if (e.text == Key.F5) {
+                    AppState.rescan-source(root.current());
+                } else if (e.text == Key.Delete) {
+                    AppState.remove-source(root.current());
+                } else {
+                    return EventResult.reject;
+                }
+                return EventResult.accept;
+            }
+        }
+        if AppState.sources.length > 0 : ListView {
+            vertical-stretch: 1;
+            for src[i] in AppState.sources : Rectangle {
+                height: 68px;
+                Rectangle {
+                    y: 4px;
+                    height: parent.height - 8px;
+                    border-radius: 8px;
+                    background: Palette.foreground.with-alpha(0.05);
+                    border-width: keys.has-focus && root.current() == i ? 2px : 0px;
+                    border-color: Theme.accent-text;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 8px;
+                        spacing: 12px;
+                        Image {
+                            source: @image-url("../icons/folder.svg");
+                            width: 24px;
+                            height: 24px;
+                            y: (parent.height - self.height) / 2;
+                            colorize: src.missing ? Theme.danger : Theme.accent-text;
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 2px;
+                            Text { text: src.path; font-weight: 600; overflow: elide; }
+                            Text {
+                                text: src.detail;
+                                font-size: 12px;
+                                color: src.missing ? Theme.danger : Palette.foreground.with-alpha(0.6);
+                            }
+                        }
+                        IconButton {
+                            icon: @image-url("../icons/refresh.svg");
+                            enabled: !AppState.scanning && !src.missing;
+                            y: (parent.height - self.height) / 2;
+                            tabbable: false; // F5 / Suppr sur la ligne
+                            clicked => { AppState.rescan-source(i); }
+                        }
+                        IconButton {
+                            icon: @image-url("../icons/delete.svg");
+                            tabbable: false;
+                            y: (parent.height - self.height) / 2;
+                            clicked => { AppState.remove-source(i); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

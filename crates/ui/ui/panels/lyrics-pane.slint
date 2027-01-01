@@ -1,0 +1,104 @@
+import { Theme } from "../theme.slint";
+import { LyricsState } from "../lyrics-state.slint";
+import { AppButton } from "../widgets/app-button.slint";
+import { IconButton } from "../widgets/icon-button.slint";
+import { LyricsPublish } from "../widgets/lyrics-publish.slint";
+import { LyricsOnline } from "../widgets/lyrics-online.slint";
+import { LyricsReader } from "../widgets/lyrics-reader.slint";
+import { LyricsTextEditor } from "../widgets/lyrics-text-editor.slint";
+import { LyricsSyncEditor } from "../widgets/lyrics-sync-editor.slint";
+import { MiniPlayer } from "../widgets/mini-player.slint";
+
+// Paroles : lecture, saisie du texte, synchronisation. Utilisé dans la vue centrale
+// (`floating: false`) et dans la fenêtre détachée (`floating: true`).
+export component LyricsPane inherits Rectangle {
+    in property <bool> floating: false;
+
+    // Effacée sans être retirée : les paroles ne bougent pas. Seule la fenêtre détachée
+    // passe en plein écran, la vue centrale ne s'efface jamais.
+    property <bool> bare: root.floating && LyricsState.immersive;
+
+    clip: true;
+
+    if LyricsState.over-cover : Image {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        source: LyricsState.backdrop;
+        image-fit: cover;
+    }
+    if LyricsState.over-cover : Rectangle {
+        background: Colors.black.with-alpha(LyricsState.backdrop-shade);
+    }
+
+    VerticalLayout {
+        padding: 20px;
+        padding-bottom: 12px;
+        spacing: 12px;
+
+        HorizontalLayout {
+            spacing: 8px;
+            opacity: root.bare ? 0 : 1;
+            animate opacity { duration: 250ms; }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: LyricsState.has-track ? LyricsState.title : @tr("Lyrics");
+                    font-size: root.floating ? 26px : 24px;
+                    font-weight: 700;
+                    color: LyricsState.ink;
+                    overflow: elide;
+                }
+                Text {
+                    text: LyricsState.has-track ? LyricsState.artist + (LyricsState.album != "" ? " · " + LyricsState.album : "") : "";
+                    color: LyricsState.ink.with-alpha(0.75);
+                    overflow: elide;
+                }
+            }
+            if LyricsState.mode == 0 && LyricsState.has-track : AppButton {
+                text: LyricsState.has-lyrics ? @tr("Edit") : @tr("Add");
+                icon: @image-url("../icons/edit.svg");
+                ink: LyricsState.ink;
+                clicked => { LyricsState.edit(); }
+            }
+            if LyricsState.mode == 0 && LyricsState.has-track : AppButton {
+                text: @tr("Find online");
+                ink: LyricsState.ink;
+                clicked => { LyricsState.online-open(); }
+            }
+            if LyricsState.mode == 0 && LyricsState.has-lyrics : AppButton {
+                text: @tr("Publish");
+                ink: LyricsState.ink;
+                clicked => { LyricsState.publish-open(); }
+            }
+            if !root.floating : IconButton {
+                icon: @image-url("../icons/open-in-new.svg");
+                tint: LyricsState.ink;
+                clicked => { LyricsState.detach(); }
+            }
+            if root.floating : IconButton {
+                icon: LyricsState.fullscreen ? @image-url("../icons/fullscreen-exit.svg") : @image-url("../icons/fullscreen.svg");
+                tint: LyricsState.ink;
+                clicked => { LyricsState.toggle-fullscreen(); }
+            }
+            if root.floating : AppButton {
+                text: @tr("Attach");
+                ink: LyricsState.ink;
+                clicked => { LyricsState.attach(); }
+            }
+        }
+
+        if LyricsState.mode == 0 : LyricsReader { vertical-stretch: 1; }
+        if LyricsState.mode == 1 : LyricsTextEditor { vertical-stretch: 1; }
+        if LyricsState.mode == 2 : LyricsSyncEditor { vertical-stretch: 1; }
+        if LyricsState.mode == 3 : LyricsOnline { vertical-stretch: 1; }
+        if LyricsState.mode == 4 : LyricsPublish { vertical-stretch: 1; }
+        if root.floating && LyricsState.mode == 0 : MiniPlayer {
+            opacity: root.bare ? 0 : 1;
+            animate opacity { duration: 250ms; }
+        }
+    }
+}

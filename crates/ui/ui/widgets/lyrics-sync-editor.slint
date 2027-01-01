@@ -1,0 +1,233 @@
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { LyricsState } from "../lyrics-state.slint";
+import { AppButton } from "app-button.slint";
+import { IconButton } from "icon-button.slint";
+
+// Étape 2 : tap-sync. Pendant que la piste joue :
+//   ↓  place un repère (instant courant) sur la ligne marquée ▶ puis passe à la suivante
+//   ↑  retire le repère de la ligne précédente et revient au dernier repère restant
+//   ← → reculer / avancer de 3 s · Espace : lecture / pause
+export component LyricsSyncEditor inherits Rectangle {
+    property <length> row-h: 46px;
+    property <length> scroll: 0px;    // décalage à la molette par rapport à la ligne ▶
+    property <int> cursor: LyricsState.edit-cursor;
+    changed cursor => { root.scroll = 0px; }
+
+    fs := FocusScope {
+        key-pressed(e) => {
+            if (e.text == Key.DownArrow) {
+                LyricsState.tap-down();
+                return EventResult.accept;
+            }
+            if (e.text == Key.UpArrow) {
+                LyricsState.tap-up();
+                return EventResult.accept;
+            }
+            if (e.text == Key.LeftArrow) {
+                LyricsState.seek-relative(-3000);
+                return EventResult.accept;
+            }
+            if (e.text == Key.RightArrow) {
+                LyricsState.seek-relative(3000);
+                return EventResult.accept;
+            }
+            if (e.text == " ") {
+                LyricsState.toggle-play();
+                return EventResult.accept;
+            }
+            return EventResult.reject;
+        }
+
+        // le focus clavier est (re)pris au clic n'importe où dans la zone
+        TouchArea { clicked => { fs.focus(); } }
+        // et donné juste après l'affichage (un `init` ici boucle dans les layouts)
+        Timer {
+            interval: 80ms;
+            running: true;
+            triggered => {
+                fs.focus();
+                self.running = false;
+            }
+        }
+
+        VerticalLayout {
+            spacing: 10px;
+
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: LyricsState.position-text;
+                    font-size: 30px;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                    width: 120px;
+                }
+                IconButton { icon: @image-url("../icons/replay.svg"); clicked => { LyricsState.seek-relative(-3000); fs.focus(); } }
+                IconButton {
+                    icon: LyricsState.playing ? @image-url("../icons/pause.svg") : @image-url("../icons/play.svg");
+                    clicked => { LyricsState.toggle-play(); fs.focus(); }
+                }
+                IconButton { icon: @image-url("../icons/forward.svg"); clicked => { LyricsState.seek-relative(3000); fs.focus(); } }
+                Rectangle { horizontal-stretch: 1; }
+                Text {
+                    text: @tr("{} / {} lines marked", LyricsState.edit-marked, LyricsState.edit-total);
+                    vertical-alignment: center;
+                    color: LyricsState.edit-marked == LyricsState.edit-total && LyricsState.edit-total > 0 ? Theme.accent-text : Palette.foreground.with-alpha(0.7);
+                    font-weight: 600;
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                IconButton { icon: @image-url("../icons/down.svg"); clicked => { LyricsState.tap-down(); fs.focus(); } }
+                IconButton { icon: @image-url("../icons/up.svg"); clicked => { LyricsState.tap-up(); fs.focus(); } }
+                Text {
+                    text: @tr("↓ places a marker and moves to the next line · ↑ removes the previous marker · ← → ±3 s · Space: play/pause");
+                    color: Palette.foreground.with-alpha(0.6);
+                    font-size: 12px;
+                    wrap: word-wrap;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: @tr("Tap offset");
+                    vertical-alignment: center;
+                    font-size: 12px;
+                    color: Palette.foreground.with-alpha(0.7);
+                }
+                IconButton {
+                    icon: @image-url("../icons/minus.svg");
+                    width: 28px;
+                    height: 28px;
+                    icon-size: 16px;
+                    enabled: LyricsState.tap-offset > -1500;
+                    clicked => { LyricsState.tap-offset-changed(LyricsState.tap-offset - 50); fs.focus(); }
+                }
+                Text {
+                    text: (LyricsState.tap-offset > 0 ? "+" : "") + LyricsState.tap-offset + " ms";
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                    width: 72px;
+                    font-weight: 600;
+                    color: LyricsState.tap-offset == 0 ? Palette.foreground.with-alpha(0.7) : Theme.accent-text;
+                }
+                IconButton {
+                    icon: @image-url("../icons/plus.svg");
+                    width: 28px;
+                    height: 28px;
+                    icon-size: 16px;
+                    enabled: LyricsState.tap-offset < 500;
+                    clicked => { LyricsState.tap-offset-changed(LyricsState.tap-offset + 50); fs.focus(); }
+                }
+                Text {
+                    text: @tr("negative = marker placed earlier than the key press (compensates for reaction time)");
+                    vertical-alignment: center;
+                    font-size: 12px;
+                    color: Palette.foreground.with-alpha(0.5);
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+            }
+
+            list := Rectangle {
+                vertical-stretch: 1;
+                clip: true;
+                border-radius: 8px;
+                background: Palette.foreground.with-alpha(0.04);
+
+                // molette : parcourir les paroles ; elles se recentrent au prochain repère
+                TouchArea {
+                    clicked => { fs.focus(); }
+                    scroll-event(e) => {
+                        root.scroll = clamp(root.scroll + e.delta-y * 0.6,
+                            min(0px, (LyricsState.edit-cursor - LyricsState.edit-rows.length + 1) * root.row-h),
+                            LyricsState.edit-cursor * root.row-h);
+                        return EventResult.accept;
+                    }
+
+                    Rectangle {
+                        x: 0px;
+                        width: parent.width;
+                        height: LyricsState.edit-rows.length * root.row-h;
+                        y: list.height / 2 - (LyricsState.edit-cursor + 0.5) * root.row-h + root.scroll;
+                        animate y {
+                            duration: 220ms;
+                            easing: ease-out;
+                        }
+                        for row[i] in LyricsState.edit-rows : Rectangle {
+                            y: i * root.row-h;
+                            width: parent.width;
+                            height: root.row-h;
+                            background: i == LyricsState.edit-cursor ? Theme.accent-faint
+                                : (row-touch.has-hover ? Palette.foreground.with-alpha(0.06) : transparent);
+                            row-touch := TouchArea { clicked => { fs.focus(); } }
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 16px;
+                                spacing: 12px;
+                                Text {
+                                    text: i == LyricsState.edit-cursor ? "▶" : "";
+                                    width: 18px;
+                                    color: Theme.accent-text;
+                                    vertical-alignment: center;
+                                }
+                                // place toujours réservée : le texte ne bouge pas au survol
+                                VerticalLayout {
+                                    alignment: center;
+                                    replay := IconButton {
+                                        visible: row.marked && (row-touch.has-hover || self.hovered);
+                                        icon: @image-url("../icons/play.svg");
+                                        width: 32px;
+                                        height: 32px;
+                                        icon-size: 18px;
+                                        tabbable: false;
+                                        clicked => { LyricsState.replay-line(i); fs.focus(); }
+                                    }
+                                }
+                                Text {
+                                    text: row.time-text;
+                                    width: 84px;
+                                    color: row.marked ? Theme.accent-text : Palette.foreground.with-alpha(0.35);
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                }
+                                Text {
+                                    text: row.blank ? "·" : row.text;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                    horizontal-stretch: 1;
+                                    font-size: 16px;
+                                    color: row.blank ? Palette.foreground.with-alpha(0.3)
+                                        : (i == LyricsState.edit-cursor ? Palette.foreground : Palette.foreground.with-alpha(row.marked ? 0.6 : 0.85));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if LyricsState.error != "" : Text {
+                text: LyricsState.error;
+                color: Theme.danger;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                AppButton { text: @tr("← Text"); clicked => { LyricsState.to-text(); } }
+                AppButton { text: @tr("Clear markers"); clicked => { LyricsState.clear-marks(); fs.focus(); } }
+                Rectangle { horizontal-stretch: 1; }
+                AppButton { text: @tr("Cancel"); clicked => { LyricsState.edit-cancel(); } }
+                AppButton {
+                    text: @tr("Save to file");
+                    primary: true;
+                    enabled: !LyricsState.saving && LyricsState.edit-total > 0 && LyricsState.edit-marked == LyricsState.edit-total;
+                    clicked => { LyricsState.save(); }
+                }
+            }
+        }
+    }
+}

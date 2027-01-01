@@ -1,0 +1,78 @@
+import { KeyNav } from "../keynav.slint";
+import { AppState } from "../app-state.slint";
+import { TextField } from "../widgets/text-field.slint";
+import { ViewHeader } from "view-header.slint";
+import { TrackList } from "track-list.slint";
+import { AlbumGrid } from "album-grid.slint";
+import { SourcesView } from "sources-view.slint";
+import { LyricsView } from "lyrics-view.slint";
+import { SettingsView } from "settings-view.slint";
+
+// Zone centrale : en-tête + recherche, puis pistes / albums d'un artiste / dossiers sources.
+export component MainView inherits Rectangle {
+    // Vrai quand le champ de recherche doit prendre le focus.
+    property <bool> searchable: AppState.main-view == 0 || AppState.main-view == 1;
+    VerticalLayout {
+        padding: 20px;
+        padding-bottom: 8px;
+        spacing: 12px;
+
+        if AppState.main-view != 3 : HorizontalLayout {
+            spacing: 16px;
+            ViewHeader { horizontal-stretch: 1; }
+            if AppState.main-view != 2 && AppState.main-view != 4 : VerticalLayout {
+                alignment: start;
+                width: 320px;
+                // Échap : efface puis quitte le champ ; ↓ ou Entrée : va à la liste.
+                FocusScope {
+                    height: field.height;
+                    focus-on-click: false;
+                    focus-on-tab-navigation: false;
+                    // en capture : le champ de saisie consommerait sinon ↓ et Entrée
+                    capture-key-pressed(e) => {
+                        if (e.text == Key.Escape && AppState.search-text != "") {
+                            AppState.search-text = "";
+                            AppState.search-edited("");
+                            return EventResult.accept;
+                        }
+                        if (e.text == Key.DownArrow || e.text == Key.Escape || e.text == Key.Return) {
+                            KeyNav.zone = 2;
+                            KeyNav.restore-token += 1;
+                            return EventResult.accept;
+                        }
+                        return EventResult.reject;
+                    }
+                    field := TextField {
+                        width: parent.width;
+                        enabled: !KeyNav.modal;
+                        placeholder: @tr("Search a track, album, artist or lyrics…");
+                        text <=> AppState.search-text;
+                        edited(t) => { AppState.search-edited(t); }
+                        property <int> token: KeyNav.search-token;
+                        changed token => {
+                            KeyNav.want-search = false;
+                            self.focus-input();
+                        }
+                    }
+                    Timer {
+                        interval: 70ms;
+                        running: KeyNav.want-search;
+                        triggered => {
+                            KeyNav.want-search = false;
+                            field.focus-input();
+                        }
+                    }
+                }
+            }
+        }
+
+        if AppState.main-view == 0 : TrackList {
+            vertical-stretch: 1;
+            reset-token: AppState.scroll-reset;
+        }
+        if AppState.main-view == 1 : AlbumGrid { vertical-stretch: 1; }
+        if AppState.main-view == 2 : SourcesView { vertical-stretch: 1; }
+        if AppState.main-view == 3 : LyricsView { vertical-stretch: 1; }
+        if AppState.main-view == 4 : SettingsView { vertical-stretch: 1; }
+    }
+}

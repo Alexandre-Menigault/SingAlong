@@ -1,0 +1,38 @@
+import { Theme } from "../theme.slint";
+import { KeyNav } from "../keynav.slint";
+
+// Rend son parent accessible au clavier : Tab / Maj+Tab, puis Entrée ou Espace.
+// Le clic à la souris ne prend pas le focus (les raccourcis restent actifs).
+export component KeyFocus inherits FocusScope {
+    in property <bool> persistent: false;  // le parent ne disparaît pas au changement de vue
+    in property <bool> in-dialog: false;
+    in property <bool> tabbable: true;
+    in property <length> radius: 6px;
+    in property <color> ring: Theme.accent-text;
+    callback activated();
+
+    focus-on-click: false;
+    focus-on-tab-navigation: root.tabbable && (root.in-dialog || !KeyNav.modal);
+    focus-gained => {
+        if (!root.in-dialog) {
+            KeyNav.zone = root.persistent ? 1 : 0;
+        }
+    }
+    key-pressed(e) => {
+        if (e.text == Key.Return || e.text == " ") {
+            root.activated();
+            return EventResult.accept;
+        }
+        return EventResult.reject;
+    }
+
+    if root.has-focus : Rectangle {
+        x: -2px;
+        y: -2px;
+        width: root.width + 4px;
+        height: root.height + 4px;
+        border-width: 2px;
+        border-radius: root.radius + 2px;
+        border-color: root.ring;
+    }
+}

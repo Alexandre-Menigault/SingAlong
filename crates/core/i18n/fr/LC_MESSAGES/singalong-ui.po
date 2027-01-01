@@ -1,0 +1,658 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: fr\n"
+
+msgid "These folders are scanned at launch: added, changed or removed files are picked up automatically."
+msgstr "Ces dossiers sont scannés au lancement : les fichiers ajoutés, modifiés ou supprimés sont pris en compte automatiquement."
+
+msgid "Add a folder"
+msgstr "Ajouter un dossier"
+
+msgid "Rescan all"
+msgstr "Tout rescanner"
+
+msgid "No folders yet.\nAdd the folder that contains your music to fill the library."
+msgstr "Aucun dossier pour l'instant.\nAjoute le dossier qui contient ta musique pour remplir la bibliothèque."
+
+msgid "Search a track, album, artist or lyrics…"
+msgstr "Rechercher un titre, un album, un artiste, des paroles…"
+
+msgid "Lyrics are shown in a separate window."
+msgstr "Les paroles sont affichées dans une fenêtre séparée."
+
+msgid "Attach here"
+msgstr "Rattacher ici"
+
+msgid "Play"
+msgstr "Lire"
+
+msgid "Shuffle"
+msgstr "Aléatoire"
+
+msgid "Sort by"
+msgstr "Trier par"
+
+msgid "Year ↓"
+msgstr "Année ↓"
+
+msgid "Year ↑"
+msgstr "Année ↑"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "Title"
+msgstr "Titre"
+
+msgid "Artist"
+msgstr "Artiste"
+
+msgid "Album"
+msgstr "Album"
+
+msgid "Year"
+msgstr "Année"
+
+msgid "Duration"
+msgstr "Durée"
+
+msgid "NOW PLAYING"
+msgstr "LECTURE"
+
+msgid "Info"
+msgstr "Infos"
+
+msgid "Queue"
+msgstr "File d'attente"
+
+msgid "No track playing"
+msgstr "Aucune piste en lecture"
+
+msgid "Lyrics"
+msgstr "Paroles"
+
+msgid "Edit"
+msgstr "Modifier"
+
+msgid "Add"
+msgstr "Ajouter"
+
+msgid "Attach"
+msgstr "Rattacher"
+
+msgid "Browse…"
+msgstr "Parcourir…"
+
+msgid "＋ New playlist…"
+msgstr "＋ Nouvelle playlist…"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "LIBRARY"
+msgstr "BIBLIOTHÈQUE"
+
+msgid "PLAYLISTS"
+msgstr "PLAYLISTS"
+
+msgid "Source folders"
+msgstr "Dossiers sources"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "SingAlong — Lyrics"
+msgstr "SingAlong — Paroles"
+
+msgid "Type or paste the lyrics: one line per sung line. Empty lines are ignored during synchronisation."
+msgstr "Écris ou colle les paroles : une ligne par ligne chantée. Les lignes vides sont ignorées pendant la synchronisation."
+
+msgid "Save as plain text"
+msgstr "Enregistrer en texte simple"
+
+msgid "Synchronise →"
+msgstr "Synchroniser →"
+
+msgid "The play queue is empty.\nDouble-click a track to fill it."
+msgstr "La file de lecture est vide.\nDouble-clique une piste pour la remplir."
+
+msgid "{} / {} lines marked"
+msgstr "{} / {} lignes repérées"
+
+msgid "↓ places a marker and moves to the next line · ↑ removes the previous marker · ← → ±3 s · Space: play/pause"
+msgstr "↓ place un repère et passe à la ligne suivante · ↑ retire le repère précédent · ← → ±3 s · Espace : lecture/pause"
+
+msgid "Tap offset"
+msgstr "Décalage de saisie"
+
+msgid "negative = marker placed earlier than the key press (compensates for reaction time)"
+msgstr "négatif = repère placé plus tôt que l'appui (compense le temps de réaction)"
+
+msgid "← Text"
+msgstr "← Texte"
+
+msgid "Clear markers"
+msgstr "Effacer les repères"
+
+msgid "Save to file"
+msgstr "Enregistrer dans le fichier"
+
+msgid "No lyrics for this track."
+msgstr "Aucune parole pour cette piste."
+
+msgid "Play a track to show its lyrics."
+msgstr "Lance une piste pour afficher ses paroles."
+
+msgid "Add lyrics"
+msgstr "Ajouter des paroles"
+
+msgid "Language"
+msgstr "Langue"
+
+msgid "Interface language. The choice is saved in the preferences file."
+msgstr "Langue de l'interface. Le choix est enregistré dans le fichier de préférences."
+
+msgid "Automatic"
+msgstr "Automatique"
+
+msgid "Automatic ({})"
+msgstr "Automatique ({})"
+
+msgid "(not in library)"
+msgstr "(hors bibliothèque)"
+
+msgid "Album artist"
+msgstr "Artiste album"
+
+msgid "Track"
+msgstr "Piste"
+
+msgid "Disc"
+msgstr "Disque"
+
+msgid "Genre"
+msgstr "Genre"
+
+msgid "Composer"
+msgstr "Compositeur"
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Quality"
+msgstr "Qualité"
+
+msgid "Bitrate"
+msgstr "Débit"
+
+msgid "Size"
+msgstr "Taille"
+
+msgid "Folder"
+msgstr "Dossier"
+
+msgid "File"
+msgstr "Fichier"
+
+msgid "{b} bits"
+msgstr "{b} bits"
+
+msgid "Mono"
+msgstr "Mono"
+
+msgid "Stereo"
+msgstr "Stéréo"
+
+msgid "{n} channels"
+msgstr "{n} canaux"
+
+msgid "MB"
+msgstr "Mo"
+
+msgid "KB"
+msgstr "Ko"
+
+msgid "Audio output unavailable: {e}"
+msgstr "Sortie audio indisponible : {e}"
+
+msgid "Library check failed: {e}"
+msgstr "Vérification de la bibliothèque : {e}"
+
+msgid "All tracks"
+msgstr "Toutes les pistes"
+
+msgid "No results for “{query}”."
+msgstr "Aucun résultat pour « {query} »."
+
+msgid "This playlist is empty.\nUse a track's + button to add it."
+msgstr "Cette playlist est vide.\nUtilise le bouton + d'une piste pour l'y ajouter."
+
+msgid "The library is empty.\nOpen “Source folders” to add your music."
+msgstr "La bibliothèque est vide.\nOuvre « Dossiers sources » pour ajouter ta musique."
+
+msgid "Error reading the library: {e}"
+msgstr "Erreur de lecture de la bibliothèque : {e}"
+
+msgid "Folder not found"
+msgstr "Dossier introuvable"
+
+msgid "No track available to play"
+msgstr "Aucune piste disponible à lire"
+
+msgid "This file is unavailable"
+msgstr "Ce fichier est indisponible"
+
+msgid "NOW"
+msgstr "EN COURS"
+
+msgid "UP NEXT"
+msgstr "À SUIVRE"
+
+msgid "LATER · {n}"
+msgstr "ENSUITE · {n}"
+
+msgid "Skipped track {name}: {message}"
+msgstr "Piste ignorée {name} : {message}"
+
+msgid "Add to a playlist"
+msgstr "Ajouter à une playlist"
+
+msgid "New playlist"
+msgstr "Nouvelle playlist"
+
+msgid "Rename playlist"
+msgstr "Renommer la playlist"
+
+msgid "“{name}” will be deleted. Audio files are not touched."
+msgstr "« {name} » sera supprimée. Les fichiers audio ne sont pas touchés."
+
+msgid "Delete playlist?"
+msgstr "Supprimer la playlist ?"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Added to “{name}”"
+msgstr "Ajoutée à « {name} »"
+
+msgid "Add a music folder"
+msgstr "Ajouter un dossier de musique"
+
+msgid "The folder is scanned now, then at every launch."
+msgstr "Le dossier est scanné maintenant, puis à chaque lancement."
+
+msgid "Choose a music folder"
+msgstr "Choisir un dossier de musique"
+
+msgid "“{name}” will no longer be scanned and its tracks will disappear from the library. Files are not deleted."
+msgstr "« {name} » ne sera plus scanné et ses pistes disparaîtront de la bibliothèque. Les fichiers ne sont pas supprimés."
+
+msgid "Remove this folder?"
+msgstr "Retirer ce dossier ?"
+
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "Scanning…"
+msgstr "Scan en cours…"
+
+msgid "Scanning… {n} files"
+msgstr "Scan en cours… {n} fichiers"
+
+msgid "Scan finished: {added} added, {updated} updated, {missing} missing, {errors} error(s)"
+msgstr "Scan terminé : {added} ajoutée(s), {updated} mise(s) à jour, {missing} introuvable(s), {errors} erreur(s)"
+
+msgid "Scan failed: {e}"
+msgstr "Échec du scan : {e}"
+
+msgid "“{name}” is not an existing folder"
+msgstr "« {name} » n'est pas un dossier existant"
+
+msgid "Folder removed ({n} tracks removed from the library)"
+msgstr "Dossier retiré ({n} pistes retirées de la bibliothèque)"
+
+msgid "track"
+msgstr "piste"
+
+msgid "tracks"
+msgstr "pistes"
+
+msgid "folder"
+msgstr "dossier"
+
+msgid "folders"
+msgstr "dossiers"
+
+msgid "album"
+msgstr "album"
+
+msgid "albums"
+msgstr "albums"
+
+msgid "{h} h {m:02} min"
+msgstr "{h} h {m:02} min"
+
+msgid "{m} min"
+msgstr "{m} min"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Lyrics editing cancelled: the track changed"
+msgstr "Édition des paroles annulée : la piste a changé"
+
+msgid "Could not read the lyrics: {e}"
+msgstr "Lecture des paroles impossible : {e}"
+
+msgid "Write at least one line of lyrics."
+msgstr "Écris au moins une ligne de paroles."
+
+msgid "Line {n} has no marker."
+msgstr "La ligne {n} n'a pas de repère."
+
+msgid "Markers are out of order at line {n}: redo the synchronisation from there."
+msgstr "Les repères ne sont pas dans l'ordre à la ligne {n} : refais la synchronisation à partir de là."
+
+msgid "The text is empty."
+msgstr "Le texte est vide."
+
+msgid "Lyrics saved to the file"
+msgstr "Paroles enregistrées dans le fichier"
+
+msgid "Could not write: {e}"
+msgstr "Écriture impossible : {e}"
+
+msgid "Could not open the lyrics window: {e}"
+msgstr "Impossible d'ouvrir la fenêtre des paroles : {e}"
+
+msgid "Could not show the lyrics window: {e}"
+msgstr "Impossible d'afficher la fenêtre des paroles : {e}"
+
+msgid "I/O error: {e}"
+msgstr "erreur d'entrée/sortie : {e}"
+
+msgid "database error: {e}"
+msgstr "erreur de base de données : {e}"
+
+msgid "tag error: {e}"
+msgstr "erreur de tags : {e}"
+
+msgid "JSON error: {e}"
+msgstr "erreur JSON : {e}"
+
+msgid "audio error: {e}"
+msgstr "erreur audio : {e}"
+
+msgid "non-UTF-8 path not supported: {p}"
+msgstr "chemin non UTF-8 non supporté : {p}"
+
+msgid "data folder not found"
+msgstr "dossier de données introuvable"
+
+msgid "configuration folder not found"
+msgstr "dossier de configuration introuvable"
+
+msgid "no tag available in this file"
+msgstr "aucun tag disponible dans ce fichier"
+
+msgid "this file format cannot store lyrics"
+msgstr "ce format de fichier ne permet pas de stocker des paroles"
+
+msgid "the audio engine stopped at startup"
+msgstr "le moteur audio s'est arrêté au démarrage"
+
+msgid "could not resume: {e}"
+msgstr "reprise impossible : {e}"
+
+msgid "could not move: {e}"
+msgstr "déplacement impossible : {e}"
+
+msgid "a playlist “{name}” already exists"
+msgstr "une playlist « {name} » existe déjà"
+
+msgid "the playlist name is empty"
+msgstr "le nom de la playlist est vide"
+
+msgid "position {n} is outside the playlist"
+msgstr "position {n} hors de la playlist"
+
+msgid "position outside the playlist"
+msgstr "position hors de la playlist"
+
+msgid "Unknown artist"
+msgstr "Artiste inconnu"
+
+msgid "Unknown album"
+msgstr "Album inconnu"
+
+msgid "Keyboard shortcuts"
+msgstr "Raccourcis clavier"
+
+msgid "Playback"
+msgstr "Lecture"
+
+msgid "Space"
+msgstr "Espace"
+
+msgid "Play / pause"
+msgstr "Lecture / pause"
+
+msgid "Back / forward 5 s"
+msgstr "Reculer / avancer de 5 s"
+
+msgid "Previous / next track"
+msgstr "Piste précédente / suivante"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "Mute · shuffle · repeat"
+msgstr "Muet · aléatoire · répétition"
+
+msgid "Window"
+msgstr "Fenêtre"
+
+msgid "Search"
+msgstr "Recherche"
+
+msgid "Now playing panel"
+msgstr "Panneau de lecture"
+
+msgid "Rescan"
+msgstr "Rescanner"
+
+msgid "Quit"
+msgstr "Quitter"
+
+msgid "Navigation"
+msgstr "Navigation"
+
+msgid "Tab · Shift + Tab"
+msgstr "Tab · Maj + Tab"
+
+msgid "Next / previous control"
+msgstr "Contrôle suivant / précédent"
+
+msgid "Library ↔ list ↔ queue"
+msgstr "Bibliothèque ↔ liste ↔ file"
+
+msgid "Move in a list or grid"
+msgstr "Se déplacer dans une liste ou une grille"
+
+msgid "Enter"
+msgstr "Entrée"
+
+msgid "Open or play"
+msgstr "Ouvrir ou lire"
+
+msgid "Shift + Enter"
+msgstr "Maj + Entrée"
+
+msgid "Play an artist, album or playlist"
+msgstr "Lire un artiste, un album ou une playlist"
+
+msgid "Reorder (playlist, queue)"
+msgstr "Réordonner (playlist, file)"
+
+msgid "Add the track to a playlist"
+msgstr "Ajouter la piste à une playlist"
+
+msgid "Remove from the list"
+msgstr "Retirer de la liste"
+
+msgid "Rename the playlist"
+msgstr "Renommer la playlist"
+
+msgid "Escape"
+msgstr "Échap"
+
+msgid "Close, clear the search"
+msgstr "Fermer, effacer la recherche"
+
+msgid "This help"
+msgstr "Cette aide"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Added to the queue: {n}"
+msgstr "Ajouté à la file d’attente : {n}"
+
+msgid "Add to queue"
+msgstr "Ajouter à la file d’attente"
+
+msgid "Remove from the playlist"
+msgstr "Retirer de la playlist"
+
+msgid "Shift + ↑ ↓, Ctrl + A"
+msgstr "Maj + ↑ ↓, Ctrl + A"
+
+msgid "Select several tracks"
+msgstr "Sélectionner plusieurs pistes"
+
+msgid "Shift + F10"
+msgstr "Maj + F10"
+
+msgid "Track menu"
+msgstr "Menu de la piste"
+
+msgid "Favorites"
+msgstr "Favoris"
+
+msgid "Most played"
+msgstr "Les plus écoutées"
+
+msgid "Recently played"
+msgstr "Écoutées récemment"
+
+msgid "No favorite yet.\nClick the heart of a track to add it."
+msgstr "Aucun favori pour le moment.\nClique sur le cœur d’une piste pour l’ajouter."
+
+msgid "Nothing here yet.\nA track counts once you have heard half of it."
+msgstr "Rien pour le moment.\nUne piste compte quand tu en as écouté la moitié."
+
+msgid "Add to favorites"
+msgstr "Ajouter aux favoris"
+
+msgid "Remove from favorites"
+msgstr "Retirer des favoris"
+
+msgid "Add to or remove from favorites"
+msgstr "Ajouter aux favoris ou en retirer"
+
+msgid "Cannot watch folder {name}"
+msgstr "Impossible de surveiller le dossier {name}"
+
+msgid "Volume normalization (ReplayGain)"
+msgstr "Normalisation du volume (ReplayGain)"
+
+msgid "Uses the ReplayGain tags of your files. Files without these tags play unchanged."
+msgstr "Utilise les tags ReplayGain de tes fichiers. Les fichiers sans ces tags sont lus tels quels."
+
+msgid "Disabled"
+msgstr "Désactivée"
+
+msgid "Per track"
+msgstr "Par piste"
+
+msgid "Per album"
+msgstr "Par album"
+
+msgid "every track at the same level"
+msgstr "toutes les pistes au même niveau"
+
+msgid "keeps the differences within an album"
+msgstr "conserve les écarts au sein d’un album"
+
+msgid "Enter a title."
+msgstr "Saisis un titre."
+
+msgid "Searching…"
+msgstr "Recherche…"
+
+msgid "Search failed: {e}"
+msgstr "La recherche a échoué : {e}"
+
+msgid "synchronised"
+msgstr "synchronisées"
+
+msgid "plain text"
+msgstr "texte simple"
+
+msgid "No lyrics found."
+msgstr "Aucune parole trouvée."
+
+msgid "Find online"
+msgstr "Chercher en ligne"
+
+msgid "Searching sends the title and artist below to lrclib.net."
+msgstr "La recherche envoie le titre et l’artiste ci-dessous à lrclib.net."
+
+msgid "Search lyrics"
+msgstr "Rechercher"
+
+msgid "Saving replaces the lyrics already in the file."
+msgstr "L’enregistrement remplace les paroles déjà présentes dans le fichier."
+
+msgid "Back to results"
+msgstr "Retour aux résultats"
+
+msgid "Publishing needs the title, artist and album tags."
+msgstr "Il faut les tags titre, artiste et album pour publier."
+
+msgid "This file has no lyrics to publish."
+msgstr "Ce fichier n’a pas de paroles à publier."
+
+msgid "Checking lrclib.net…"
+msgstr "Vérification sur lrclib.net…"
+
+msgid "Another publication is still in progress."
+msgstr "Une autre publication est encore en cours."
+
+msgid "LRCLIB has no lyrics for this track yet."
+msgstr "LRCLIB n’a pas encore de paroles pour cette piste."
+
+msgid "LRCLIB already has lyrics for this track: nothing to publish."
+msgstr "LRCLIB a déjà des paroles pour cette piste : rien à publier."
+
+msgid "Publishing… this can take a few seconds."
+msgstr "Publication… cela peut prendre quelques secondes."
+
+msgid "Lyrics published on LRCLIB"
+msgstr "Paroles publiées sur LRCLIB"
+
+msgid "Publication cancelled"
+msgstr "Publication annulée"
+
+msgid "Publication failed: {e}"
+msgstr "La publication a échoué : {e}"
+
+msgid "What follows will be published on lrclib.net, where anyone can read it. SingAlong cannot remove it afterwards. Only publish lyrics you are allowed to share."
+msgstr "Ce qui suit sera publié sur lrclib.net, où tout le monde pourra le lire. SingAlong ne peut pas le retirer ensuite. Ne publie que des paroles que tu as le droit de partager."
+
+msgid "Publish"
+msgstr "Publier"
+
+msgid "Mini player"
+msgstr "Mini-lecteur"

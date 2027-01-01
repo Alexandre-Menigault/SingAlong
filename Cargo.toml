@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/cli", "crates/ui"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.92"
+
+[workspace.dependencies]
+singalong-core = { path = "crates/core" }
+
+# Règles communes à toutes les crates (`cargo clippy` doit rester sans avertissement).
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+
+# Builds de développement plus légers (infos de débogage réduites)
+[profile.dev]
+debug = "line-tables-only"
+
+# La preuve de travail de LRCLIB serait interminable sans optimisation.
+[profile.dev.package.sha2]
+opt-level = 3
+
+# Binaire distribuable plus léger
+[profile.release]
+strip = true

@@ -1,0 +1,18 @@
+[package]
+name = "singalong-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "CLI de validation du cœur du lecteur (scan, recherche, lecture)"
+
+[[bin]]
+name = "singalong"
+path = "src/main.rs"
+
+[dependencies]
+singalong-core.workspace = true
+clap = { version = "4", features = ["derive"] }
+
+[lints]
+workspace = true

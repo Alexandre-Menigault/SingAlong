@@ -1,0 +1,69 @@
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { IconButton } from "icon-button.slint";
+
+export component TextField inherits Rectangle {
+    in property <string> placeholder;
+    in-out property <string> text;
+    in property <bool> clearable: true;
+    in property <bool> enabled: true;
+    callback edited(string);
+    callback accepted(string);
+
+    public function focus-input() {
+        input.focus();
+    }
+
+    height: 36px;
+    border-radius: 6px;
+    background: Palette.foreground.with-alpha(0.06);
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Palette.foreground.with-alpha(0.16);
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 4px;
+        spacing: 6px;
+        Rectangle {
+            horizontal-stretch: 1;
+            clip: true;
+            Text {
+                x: 0px;
+                width: parent.width;
+                height: parent.height;
+                text: root.placeholder;
+                color: Palette.foreground.with-alpha(0.45);
+                horizontal-alignment: left;
+                vertical-alignment: center;
+                overflow: elide;
+                visible: root.text == "";
+            }
+            input := TextInput {
+                text <=> root.text;
+                enabled: root.enabled;
+                width: parent.width;
+                height: parent.height;
+                vertical-alignment: center;
+                single-line: true;
+                font-size: 14px;
+                color: Palette.foreground;
+                selection-background-color: Theme.accent.with-alpha(0.5);
+                selection-foreground-color: Theme.on-accent;
+                edited => { root.edited(self.text); }
+                accepted => { root.accepted(self.text); }
+            }
+        }
+        if root.clearable && root.text != "" : IconButton {
+            icon: @image-url("../icons/close.svg");
+            width: 26px;
+            tabbable: false; // Échap efface au clavier
+            height: 26px;
+            icon-size: 14px;
+            y: (parent.height - self.height) / 2;
+            clicked => {
+                root.text = "";
+                root.edited("");
+            }
+        }
+    }
+}

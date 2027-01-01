@@ -1,0 +1,13 @@
+import { AppState } from "app-state.slint";
+
+// État partagé de la navigation au clavier.
+export global KeyNav {
+    // Un dialogue ou l'aide est ouvert : Tab ne doit plus atteindre le reste de la fenêtre.
+    out property <bool> modal: AppState.dialog-kind != 0 || AppState.help-open;
+    // Où est le focus : 0 bouton ou champ de la vue · 1 zone permanente (barres, panneau) ·
+    // 2 liste de la vue centrale · 3 file de lecture · 4 bibliothèque · 5 playlists.
+    in-out property <int> zone: 0;
+    in-out property <int> restore-token;   // « zone », reprends le focus
+    in-out property <int> search-token;    // aller au champ de recherche
+    in-out property <bool> want-search;    // … qui n'est pas encore affiché
+}

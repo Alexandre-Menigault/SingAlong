@@ -1,0 +1,36 @@
+import { LyricsState } from "../lyrics-state.slint";
+import { Theme } from "../theme.slint";
+import { IconButton } from "icon-button.slint";
+import { SeekBar } from "seek-bar.slint";
+
+// Commandes de lecture compactes (fenêtre flottante).
+export component MiniPlayer inherits Rectangle {
+    height: 52px;
+    HorizontalLayout {
+        y: (parent.height - self.height) / 2;
+        height: 36px; // hauteur des boutons : leur centre est celui de la ligne
+        spacing: 8px;
+        IconButton { tint: LyricsState.ink; icon: @image-url("../icons/prev.svg"); enabled: LyricsState.has-track; clicked => { LyricsState.previous(); } }
+        IconButton {
+            tint: LyricsState.ink;
+            icon: LyricsState.playing ? @image-url("../icons/pause.svg") : @image-url("../icons/play.svg");
+            clicked => { LyricsState.toggle-play(); }
+        }
+        IconButton { tint: LyricsState.ink; icon: @image-url("../icons/next.svg"); enabled: LyricsState.has-track; clicked => { LyricsState.next(); } }
+        Text { color: LyricsState.ink; text: LyricsState.position-text; width: 48px; horizontal-alignment: right; vertical-alignment: center; font-size: 12px; }
+        // hauteur fixe : sans ce centrage la barre resterait collée en haut
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            SeekBar {
+                enabled: LyricsState.has-track && LyricsState.duration > 0;
+                ink: LyricsState.ink;
+                // sur la pochette, un accent tiré d'elle se confondrait avec le fond
+                fill: LyricsState.over-cover ? LyricsState.ink : Theme.accent;
+                value: LyricsState.duration > 0 ? LyricsState.position / LyricsState.duration : 0;
+                released(v) => { LyricsState.seek(v); }
+            }
+        }
+        Text { color: LyricsState.ink; text: LyricsState.duration-text; width: 48px; vertical-alignment: center; font-size: 12px; }
+    }
+}

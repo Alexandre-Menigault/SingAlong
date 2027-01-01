@@ -1,0 +1,389 @@
+import { KeyNav } from "../keynav.slint";
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState } from "../app-state.slint";
+import { HeaderCell } from "../widgets/header-cell.slint";
+import { TrackRowView } from "../widgets/track-row.slint";
+import { Tooltip } from "../widgets/tooltip.slint";
+
+// Liste de pistes virtualisée (seules les lignes visibles existent), avec défilement
+// fluide à la molette, barre de défilement glissable et glisser-déposer dans les playlists.
+export component TrackList inherits Rectangle {
+    in property <int> reset-token;
+    changed reset-token => {
+        root.scroll-target = 0px;
+        root.cursor = -1;
+    }
+
+    // curseur clavier (et ligne cliquée)
+    function move-to(i: int) {
+        if (AppState.rows.length == 0) {
+            return;
+        }
+        root.cursor = clamp(i, 0, AppState.rows.length - 1);
+        if (root.cursor * root.row-h < root.scroll-target) {
+            root.scroll-target = root.cursor * root.row-h;
+        } else if ((root.cursor + 1) * root.row-h > root.scroll-target + root.view-h) {
+            root.scroll-target = (root.cursor + 1) * root.row-h - root.view-h;
+        }
+    }
+    function current-row() -> int {
+        return clamp(root.cursor, 0, AppState.rows.length - 1);
+    }
+    // déplace la piste du curseur dans la playlist
+    function shift-row(d: int) {
+        if (!AppState.can-reorder || root.current-row() + d < 0 || root.current-row() + d >= AppState.rows.length) {
+            return;
+        }
+        AppState.reorder-row(AppState.rows[root.current-row()].pl-pos, AppState.rows[root.current-row() + d].pl-pos);
+        root.move-to(root.current-row() + d);
+    }
+    property <int> restore: KeyNav.restore-token;
+    changed restore => {
+        if (KeyNav.zone == 2) {
+            keys.focus();
+        }
+    }
+
+    property <length> row-h: 34px;
+    property <length> view-h: area.height;
+    property <length> content-h: AppState.rows.length * root.row-h;
+    property <length> max-scroll: max(0px, root.content-h - root.view-h);
+    property <length> scroll-target: 0px;
+    property <bool> bar-dragging: false;
+    // Position réellement affichée : rejoint `scroll-target` en douceur.
+    property <length> scroll: clamp(root.scroll-target, 0px, root.max-scroll);
+    animate scroll {
+        duration: root.bar-dragging ? 0ms : 170ms;
+        easing: ease-out;
+    }
+    property <int> first: Math.floor(root.scroll / root.row-h);
+    property <int> visible-count: Math.ceil(root.view-h / root.row-h) + 2;
+    property <length> thumb-h: root.content-h > 0px ? max(28px, root.view-h * (root.view-h / root.content-h)) : root.view-h;
+    property <int> cursor: -1;
+
+    // déplacement du curseur au clavier : la sélection suit (étendue avec Maj)
+    function go(i: int, extend: bool) {
+        if (extend && AppState.selected-count == 0) {
+            AppState.select-row(root.current-row(), 0);
+        }
+        root.move-to(i);
+        AppState.select-row(root.cursor, extend ? 2 : 0);
+    }
+    // menu de la piste, au point donné (coordonnées de la liste)
+    function open-menu(x: length, y: length) {
+        root.hide-tip();
+        track-menu.show({ x: x, y: y });
+    }
+
+    // glisser-déposer (playlists)
+    property <bool> dragging: false;
+    property <int> drag-from: -1;
+    property <int> drag-to: -1;
+    property <length> drag-pointer: 0px;
+
+    // info-bulle du champ survolé (utile quand il est tronqué)
+    property <string> tip-text;
+    property <int> tip-row: -1;
+    property <length> tip-x;
+    property <length> tip-y;            // haut de la ligne survolée
+    property <bool> tip-shown: false;
+    function hide-tip() {
+        root.tip-text = "";
+        root.tip-row = -1;
+        root.tip-shown = false;
+    }
+    changed scroll => { root.hide-tip(); }
+    changed dragging => { root.hide-tip(); }
+    property <int> row-count: AppState.rows.length;
+    changed row-count => { root.hide-tip(); }
+
+    function row-under(y: length) -> int {
+        return clamp(Math.floor((y + root.scroll) / root.row-h), 0, AppState.rows.length - 1);
+    }
+    function bar-to(y: length) {
+        root.scroll-target = clamp((y - root.thumb-h / 2) / (area.height - root.thumb-h) * root.max-scroll, 0px, root.max-scroll);
+    }
+
+    // la vue vient d'être affichée alors que le clavier était sur la liste centrale
+    Timer {
+        interval: 60ms;
+        running: true;
+        triggered => {
+            self.running = false;
+            if (KeyNav.zone == 2 && !KeyNav.modal) {
+                keys.focus();
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        // ---- en-tête (tri au clic)
+        Rectangle {
+            height: 28px;
+            HorizontalLayout {
+                padding-left: 6px;
+                padding-right: 8px;
+                spacing: 8px;
+                if AppState.can-reorder : Rectangle { width: 22px; }
+                HeaderCell { fixed: 40px; text: AppState.play-column ? "▶" : AppState.sort-key == 3 && !AppState.fixed-order ? "# ▾" : "#"; align: right; clickable: !AppState.fixed-order; clicked => { AppState.sort-by(3); } font-size: 12px; weight: 600; text-color: Palette.foreground.with-alpha(0.7); }
+                HeaderCell { stretch: 3; text: AppState.sort-key == 2 && !AppState.fixed-order ? @tr("Title") + " ▾" : @tr("Title"); clickable: !AppState.fixed-order; clicked => { AppState.sort-by(2); } font-size: 12px; weight: 600; text-color: Palette.foreground.with-alpha(0.7); }
+                HeaderCell { stretch: 2; text: AppState.sort-key == 0 && !AppState.fixed-order ? @tr("Artist") + " ▾" : @tr("Artist"); clickable: !AppState.fixed-order; clicked => { AppState.sort-by(0); } font-size: 12px; weight: 600; text-color: Palette.foreground.with-alpha(0.7); }
+                HeaderCell { stretch: 2; text: AppState.sort-key == 1 && !AppState.fixed-order ? @tr("Album") + " ▾" : @tr("Album"); clickable: !AppState.fixed-order; clicked => { AppState.sort-by(1); } font-size: 12px; weight: 600; text-color: Palette.foreground.with-alpha(0.7); }
+                HeaderCell { fixed: 56px; text: AppState.sort-key == 4 && !AppState.fixed-order ? @tr("Year") + " ▾" : @tr("Year"); clickable: !AppState.fixed-order; clicked => { AppState.sort-by(4); } font-size: 12px; weight: 600; text-color: Palette.foreground.with-alpha(0.7); }
+                HeaderCell { fixed: 60px; text: @tr("Duration"); align: right; clickable: false; font-size: 12px; weight: 600; text-color: Palette.foreground.with-alpha(0.7); }
+                Rectangle { width: 28px; }
+                Rectangle { width: 36px; }
+            }
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Palette.border;
+            }
+        }
+
+        // ---- lignes
+        area := Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+
+            // molette : défilement animé (les lignes ne gèrent pas la molette, l'événement remonte ici)
+            TouchArea {
+                scroll-event(e) => {
+                    root.scroll-target = clamp(root.scroll-target - e.delta-y * 0.6, 0px, root.max-scroll);
+                    return EventResult.accept;
+                }
+            }
+
+            keys := FocusScope {
+                focus-on-click: false;
+                focus-on-tab-navigation: !KeyNav.modal;
+                focus-gained => {
+                    KeyNav.zone = 2;
+                    root.move-to(root.cursor < 0 ? root.first : root.cursor);
+                }
+                key-pressed(e) => {
+                    if (e.modifiers.control && e.text == "a") {
+                        AppState.select-all();
+                        return EventResult.accept;
+                    }
+                    if (e.modifiers.control || AppState.rows.length == 0) {
+                        return EventResult.reject;
+                    }
+                    if (e.modifiers.alt && e.text == Key.UpArrow) {
+                        root.shift-row(-1);
+                    } else if (e.modifiers.alt && e.text == Key.DownArrow) {
+                        root.shift-row(1);
+                    } else if (e.text == Key.UpArrow) {
+                        root.go(root.cursor - 1, e.modifiers.shift);
+                    } else if (e.text == Key.DownArrow) {
+                        root.go(root.cursor + 1, e.modifiers.shift);
+                    } else if (e.text == Key.PageUp) {
+                        root.go(root.cursor - (root.visible-count - 3), e.modifiers.shift);
+                    } else if (e.text == Key.PageDown) {
+                        root.go(root.cursor + (root.visible-count - 3), e.modifiers.shift);
+                    } else if (e.text == Key.Home) {
+                        root.go(0, e.modifiers.shift);
+                    } else if (e.text == Key.End) {
+                        root.go(AppState.rows.length - 1, e.modifiers.shift);
+                    } else if (e.text == Key.Return) {
+                        AppState.play-row(root.current-row());
+                    } else if (e.text == "+" && !AppState.in-playlist) {
+                        AppState.playlist-selected(root.current-row());
+                    } else if (e.text == Key.Delete && AppState.in-playlist) {
+                        AppState.remove-selected(root.current-row());
+                    } else if (e.text == "q" || e.text == "Q") {
+                        AppState.queue-selected(root.current-row());
+                    } else if (e.text == "f" || e.text == "F") {
+                        AppState.favorite-selected(root.current-row(), !AppState.rows[root.current-row()].favorite);
+                    } else if (e.text == Key.F10 && e.modifiers.shift) {
+                        root.open-menu(80px, area.y + (root.current-row() + 1) * root.row-h - root.scroll);
+                    } else if (e.text == Key.Escape && AppState.selected-count > 1) {
+                        AppState.select-row(root.current-row(), 0);
+                    } else {
+                        return EventResult.reject;
+                    }
+                    return EventResult.accept;
+                }
+            }
+
+            for k in root.visible-count : Rectangle {
+                property <int> idx: root.first + k;
+                x: 0px;
+                y: idx * root.row-h - root.scroll;
+                width: parent.width - 12px;
+                height: root.row-h;
+
+                if idx < AppState.rows.length : TrackRowView {
+                    width: parent.width;
+                    height: parent.height;
+                    data: AppState.rows[idx];
+                    key-cursor: keys.has-focus && root.cursor == idx;
+                    odd: Math.mod(idx, 2) == 1;
+                    in-playlist: AppState.in-playlist;
+                    can-reorder: AppState.can-reorder;
+                    drag-source: root.dragging && root.drag-from == idx;
+                    drop-line: (root.dragging && root.drag-to == idx && root.drag-from != idx)
+                        ? (root.drag-to < root.drag-from ? 1 : 2) : 0;
+                    hint(text, x) => {
+                        if (text != "" && !root.dragging) {
+                            root.tip-shown = false;
+                            root.tip-text = text;
+                            root.tip-row = idx;
+                            root.tip-x = self.absolute-position.x - root.absolute-position.x + x;
+                            root.tip-y = self.absolute-position.y - root.absolute-position.y;
+                            tip-delay.restart();
+                        } else if (root.tip-row == idx) {
+                            root.hide-tip();
+                        }
+                    }
+                    clicked => {
+                        root.hide-tip();
+                        root.cursor = idx;
+                        keys.focus();
+                    }
+                    select(mode) => {
+                        root.cursor = idx;
+                        AppState.select-row(idx, mode);
+                    }
+                    menu(x, y) => {
+                        root.cursor = idx; // « Lire » vise la ligne cliquée
+                        keys.focus();
+                        root.open-menu(self.absolute-position.x - root.absolute-position.x + x,
+                            self.absolute-position.y - root.absolute-position.y + y);
+                    }
+                    double-clicked => { AppState.play-row(idx); }
+                    add => { AppState.add-row(idx); }
+                    favorite => { AppState.toggle-favorite(idx); }
+                    remove => { AppState.remove-row(idx); }
+                    handle-down => {
+                        root.drag-from = idx;
+                        root.drag-to = idx;
+                        root.dragging = true;
+                    }
+                    handle-moved(py) => {
+                        if (root.dragging) {
+                            root.drag-pointer = parent.y + py;
+                            root.drag-to = root.row-under(root.drag-pointer);
+                        }
+                    }
+                    handle-up => {
+                        if (root.dragging && root.drag-from != root.drag-to) {
+                            AppState.reorder-row(AppState.rows[root.drag-from].pl-pos, AppState.rows[root.drag-to].pl-pos);
+                        }
+                        root.dragging = false;
+                    }
+                }
+            }
+
+            Text {
+                text: AppState.empty-text;
+                color: Palette.foreground.with-alpha(0.55);
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                x: 40px;
+                y: 40px;
+                width: parent.width - 80px;
+                visible: AppState.rows.length == 0;
+            }
+
+            // barre de défilement
+            Rectangle {
+                x: parent.width - 12px;
+                width: 12px;
+                height: parent.height;
+                visible: root.max-scroll > 0px;
+                Rectangle {
+                    x: 3px;
+                    width: 6px;
+                    height: root.thumb-h;
+                    y: root.max-scroll > 0px ? (root.scroll / root.max-scroll) * (parent.height - self.height) : 0px;
+                    border-radius: 3px;
+                    background: Palette.foreground.with-alpha(bar.has-hover || root.bar-dragging ? 0.5 : 0.28);
+                }
+                bar := TouchArea {
+                    pointer-event(e) => {
+                        if (e.button == PointerEventButton.left) {
+                            if (e.kind == PointerEventKind.down) {
+                                root.bar-dragging = true;
+                                root.bar-to(self.mouse-y);
+                            } else if (e.kind == PointerEventKind.up) {
+                                root.bar-dragging = false;
+                            }
+                        }
+                    }
+                    moved => {
+                        if (root.bar-dragging) {
+                            root.bar-to(self.mouse-y);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // défilement automatique près des bords pendant un glisser-déposer
+    Timer {
+        interval: 25ms;
+        running: root.dragging;
+        triggered => {
+            if (root.drag-pointer < 40px) {
+                root.scroll-target = clamp(root.scroll-target - 16px, 0px, root.max-scroll);
+            } else if (root.drag-pointer > root.view-h - 40px) {
+                root.scroll-target = clamp(root.scroll-target + 16px, 0px, root.max-scroll);
+            }
+            root.drag-to = root.row-under(root.drag-pointer);
+        }
+    }
+
+    tip-delay := Timer {
+        interval: 500ms;
+        running: root.tip-text != "" && !root.tip-shown;
+        triggered => { root.tip-shown = true; }
+    }
+    if root.tip-shown : Tooltip {
+        text: root.tip-text;
+        pointer-x: root.tip-x;
+        below: root.tip-y + root.row-h;
+        above: root.tip-y;
+        area-width: root.width;
+        area-height: root.height;
+    }
+
+    // Taille nulle : le menu s'ouvre sur demande, sans intercepter les clics.
+    track-menu := ContextMenuArea {
+        x: 0px;
+        y: 0px;
+        width: 0px;
+        height: 0px;
+        Menu {
+            MenuItem {
+                title: @tr("Play");
+                activated => { AppState.play-row(root.current-row()); }
+            }
+            MenuItem {
+                title: @tr("Add to queue");
+                activated => { AppState.queue-selected(root.current-row()); }
+            }
+            MenuItem {
+                title: @tr("Add to a playlist");
+                activated => { AppState.playlist-selected(root.current-row()); }
+            }
+            // d'après la ligne cliquée ; s'applique à toute la sélection
+            if root.cursor >= 0 && root.cursor < AppState.rows.length && AppState.rows[root.cursor].favorite : MenuItem {
+                title: @tr("Remove from favorites");
+                activated => { AppState.favorite-selected(root.current-row(), false); }
+            }
+            if !(root.cursor >= 0 && root.cursor < AppState.rows.length && AppState.rows[root.cursor].favorite) : MenuItem {
+                title: @tr("Add to favorites");
+                activated => { AppState.favorite-selected(root.current-row(), true); }
+            }
+            if AppState.in-playlist : MenuItem {
+                title: @tr("Remove from the playlist");
+                activated => { AppState.remove-selected(root.current-row()); }
+            }
+        }
+    }
+}

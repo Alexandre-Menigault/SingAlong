@@ -1,0 +1,141 @@
+import { TrackRow, NavItem, PlaylistItem, AlbumCard, SourceDir, KeyValue, QueueRow } from "structs.slint";
+
+// État et actions partagés par tous les panneaux : le code Rust remplit les `in property`
+// et répond aux callbacks.
+export global AppState {
+    // ---- navigation
+    in property <[NavItem]> nav;
+    in property <[PlaylistItem]> playlists;
+    in property <int> main-view: 0;          // 0 pistes · 1 albums d'un artiste · 2 dossiers sources · 3 paroles · 4 paramètres
+    in property <bool> sources-selected;
+    in property <bool> lyrics-selected;
+    in property <bool> settings-selected;
+    in property <string> language: "auto";            // "auto" | "en" | "fr"
+    in property <string> replay-gain: "off";           // "off" | "track" | "album"
+    in property <string> system-language;             // nom de la langue détectée (pour « Automatique »)
+    in-out property <string> search-text;
+    in-out property <bool> help-open;          // liste des raccourcis
+
+    // ---- en-tête de la vue centrale
+    in property <string> view-title;
+    in property <string> view-subtitle;
+    in property <string> view-artist;         // non vide pour un album : lien vers l'artiste
+    in property <image> view-cover;
+    in property <bool> view-has-cover;
+    in property <bool> view-show-cover;
+    in property <bool> view-can-play;
+
+    // ---- pistes
+    in property <[TrackRow]> rows;
+    in property <int> sort-key;               // 0 artiste · 1 album · 2 titre · 3 n° · 4 année
+    in property <bool> in-playlist;
+    in property <bool> can-reorder;
+    in property <bool> fixed-order;          // l'ordre ne se trie pas (playlist, historique)
+    in property <bool> play-column;          // la colonne « # » montre le nombre d'écoutes
+    in property <int> scroll-reset;           // change quand la liste doit revenir en haut
+    in property <string> empty-text;
+
+    // ---- albums d'un artiste
+    in property <[AlbumCard]> albums;
+    in property <int> album-sort: 0;          // 0 année ↓ · 1 année ↑ · 2 nom
+
+    // ---- dossiers sources
+    in property <[SourceDir]> sources;
+    in property <bool> scanning;
+
+    // ---- lecture
+    in property <bool> has-track;
+    in property <bool> playing;
+    in property <string> np-title;
+    in property <string> np-artist;
+    in property <string> np-album;
+    in property <image> np-cover;
+    in property <bool> np-has-cover;
+    in property <[KeyValue]> np-details;
+    in property <float> position;
+    in property <float> duration;
+    in property <string> position-text: "0:00";
+    in property <string> duration-text: "0:00";
+    in property <string> remaining-text: "-0:00";
+    in-out property <bool> show-remaining: false;   // clic molette sur la durée : durée ↔ temps restant
+    in property <bool> shuffle;
+    in property <int> repeat;                 // 0 off · 1 une piste · 2 toute la liste
+    in-out property <float> volume: 1.0;
+    in property <bool> muted;
+    in property <bool> right-panel-open: true;
+    in-out property <int> panel-tab: 0;             // 0 infos · 1 file de lecture
+    in property <[QueueRow]> queue;
+    in property <int> queue-first-up: 0;            // index de la 1re ligne « à venir » dans `queue`
+    in property <string> status;
+
+    // ---- boîte de dialogue : 0 aucune · 1 saisie · 2 confirmation · 3 choix d'une playlist
+    in property <int> dialog-kind: 0;
+    in property <string> dialog-title;
+    in property <string> dialog-message;
+    in property <string> dialog-ok: "OK";
+    in property <string> dialog-error;
+    in property <bool> dialog-browse: false;
+    in-out property <string> dialog-text;
+
+    // ---- actions
+    callback search-edited(string);
+    callback seek-relative(int);
+    callback quit();
+    callback sort-by(int);
+    callback nav-clicked(int);
+    callback nav-toggle(int);
+    callback nav-played(int);
+    callback playlist-clicked(int);
+    callback playlist-played(int);
+    callback open-sources();
+    callback open-settings();
+    callback language-selected(string);
+    callback replay-gain-selected(string);
+    callback open-mini();
+    callback open-lyrics();
+    callback play-row(int);
+    callback add-row(int);
+    callback remove-row(int);
+    callback reorder-row(int, int);
+    // sélection multiple ; mode : 0 seule · 1 Ctrl · 2 Maj · 3 Ctrl+Maj
+    in property <int> selected-count;
+    callback select-row(int, int);
+    callback select-all();
+    // actions sur la sélection (à défaut, sur la ligne donnée)
+    callback queue-selected(int);
+    callback playlist-selected(int);
+    callback remove-selected(int);
+    callback toggle-favorite(int);
+    callback favorite-selected(int, bool);
+    callback play-all();
+    callback open-artist();
+    callback album-clicked(int);
+    callback album-played(int);
+    callback album-sort-changed(int);
+    callback toggle-play();
+    callback next();
+    callback previous();
+    callback toggle-shuffle();
+    callback cycle-repeat();
+    callback seek(float);
+    callback volume-changed(float);
+    callback volume-released(float);
+    callback toggle-mute();
+    callback volume-wheel(float);
+    callback play-all-shuffled();
+    callback queue-move(int, int);
+    callback queue-play(int);
+    callback toggle-right-panel();
+    callback new-playlist();
+    callback rename-playlist();
+    callback delete-playlist();
+    callback add-source();
+    callback rescan-all();
+    callback rescan-source(int);
+    callback remove-source(int);
+    callback browse-folder();
+    callback dialog-accepted(string);
+    callback dialog-cancelled();
+    callback choose-playlist(int);
+    callback choose-new-playlist();
+}

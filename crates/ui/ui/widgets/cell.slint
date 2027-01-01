@@ -1,0 +1,45 @@
+import { Palette } from "std-widgets.slint";
+
+// Cellule de tableau : largeur fixe, ou partage proportionnel (`stretch`) de l'espace restant,
+// pour que l'en-tête et toutes les lignes restent alignés.
+export component Cell inherits Rectangle {
+    in property <string> text;
+    in property <string> detail;            // seconde ligne, discrète
+    in property <color> text-color: Palette.foreground;
+    in property <length> font-size: 13px;
+    in property <int> weight: 400;
+    in property <float> stretch: 0;
+    in property <length> fixed: 0px;
+    in property <TextHorizontalAlignment> align: left;
+
+    horizontal-stretch: root.stretch;
+    preferred-width: root.fixed > 0px ? root.fixed : 0px;
+    min-width: root.fixed > 0px ? root.fixed : 40px;
+    max-width: root.fixed > 0px ? root.fixed : 100000px;
+    clip: true;
+
+    Text {
+        x: 0px;
+        width: parent.width;
+        y: 0px;
+        height: root.detail == "" ? parent.height : parent.height * 0.56;
+        text: root.text;
+        color: root.text-color;
+        font-size: root.font-size;
+        font-weight: root.weight;
+        overflow: elide;
+        vertical-alignment: center;
+        horizontal-alignment: root.align;
+    }
+    if root.detail != "" : Text {
+        x: 0px;
+        y: parent.height * 0.54;
+        width: parent.width;
+        height: parent.height * 0.44;
+        text: root.detail;
+        color: root.text-color.with-alpha(0.6);
+        font-size: 11px;
+        overflow: elide;
+        vertical-alignment: center;
+    }
+}

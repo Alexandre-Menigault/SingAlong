@@ -1,0 +1,60 @@
+import { KeyFocus } from "key-focus.slint";
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+
+export component AppButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    in property <bool> persistent: false;
+    in property <bool> in-dialog: false;
+    callback clicked();
+    public function focus-button() {
+        keys.focus();
+    }
+
+    in property <color> ink: Palette.foreground; // à changer si le bouton est posé sur une image
+
+    property <color> fg: root.primary ? Theme.on-accent : root.ink;
+
+    height: 34px;
+    min-width: content.preferred-width;
+    border-radius: 6px;
+    background: root.primary
+        ? (touch.pressed ? Theme.accent-pressed : (touch.has-hover ? Theme.accent-hover : Theme.accent))
+        : (touch.pressed ? root.ink.with-alpha(0.18)
+            : (touch.has-hover ? root.ink.with-alpha(0.13) : root.ink.with-alpha(0.07)));
+    opacity: root.enabled ? 1.0 : 0.4;
+
+    content := HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        padding-left: 14px;
+        padding-right: 14px;
+        if root.icon.width > 0 : Image {
+            source: root.icon;
+            width: 18px;
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            colorize: root.fg;
+        }
+        Text {
+            text: root.text;
+            color: root.fg;
+            vertical-alignment: center;
+            font-weight: 500;
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    keys := KeyFocus {
+        enabled: root.enabled;
+        persistent: root.persistent;
+        in-dialog: root.in-dialog;
+        activated => { root.clicked(); }
+    }
+}

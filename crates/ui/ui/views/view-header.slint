@@ -1,0 +1,77 @@
+import { KeyFocus } from "../widgets/key-focus.slint";
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState } from "../app-state.slint";
+import { AppButton } from "../widgets/app-button.slint";
+import { CoverImage } from "../widgets/cover-image.slint";
+
+// En-tête de la vue centrale : titre, sous-titre, et pochette + « Lire » pour un album.
+export component ViewHeader inherits Rectangle {
+    height: AppState.view-show-cover ? 176px : (AppState.view-can-play ? 92px : 62px);
+
+    HorizontalLayout {
+        spacing: 18px;
+        if AppState.view-show-cover : CoverImage {
+            width: 168px;
+            height: 168px;
+            y: 4px;
+            radius: 8px;
+            source: AppState.view-cover;
+            has-image: AppState.view-has-cover;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 4px;
+            Text {
+                text: AppState.view-title;
+                font-size: AppState.view-show-cover ? 30px : 24px;
+                font-weight: 700;
+                overflow: elide;
+            }
+            if AppState.view-artist != "" : Rectangle {
+                height: 22px;
+                Text {
+                    x: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    text: AppState.view-artist;
+                    font-size: 15px;
+                    font-weight: 500;
+                    color: artist-touch.has-hover ? Theme.accent-text : Palette.foreground.with-alpha(0.85);
+                    horizontal-alignment: left;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                artist-touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { AppState.open-artist(); }
+                }
+                KeyFocus {
+                    activated => { AppState.open-artist(); }
+                }
+            }
+            Text {
+                text: AppState.view-subtitle;
+                color: Palette.foreground.with-alpha(0.6);
+                overflow: elide;
+            }
+            if AppState.view-can-play : HorizontalLayout {
+                alignment: start;
+                padding-top: 6px;
+                spacing: 8px;
+                AppButton {
+                    text: @tr("Play");
+                    icon: @image-url("../icons/play.svg");
+                    primary: true;
+                    clicked => { AppState.play-all(); }
+                }
+                AppButton {
+                    text: @tr("Shuffle");
+                    icon: @image-url("../icons/shuffle.svg");
+                    clicked => { AppState.play-all-shuffled(); }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,66 @@
+import { Palette } from "std-widgets.slint";
+import { LyricsState } from "../lyrics-state.slint";
+import { LyricsPane } from "../panels/lyrics-pane.slint";
+
+// Fenêtre flottante des paroles (F11 : plein écran, Échap : quitter le plein écran).
+export component LyricsWindow inherits Window {
+    title: @tr("SingAlong — Lyrics");
+    min-width: 520px;
+    min-height: 360px;
+    preferred-width: 860px;
+    preferred-height: 640px;
+    full-screen: LyricsState.fullscreen;
+    icon: @image-url("../icons/app.png");
+    background: Palette.background;
+
+    property <int> mode: LyricsState.mode;
+    changed mode => { root-focus.focus(); }
+
+    root-focus := FocusScope {
+        // focus donné après l'affichage, pour que F11 / Échap fonctionnent d'emblée
+        Timer {
+            interval: 120ms;
+            running: true;
+            triggered => {
+                self.running = false;
+                root-focus.focus();
+            }
+        }
+        capture-key-pressed(e) => {
+            if (e.text == Key.F11) {
+                LyricsState.toggle-fullscreen();
+                return EventResult.accept;
+            }
+            if (e.text == Key.Escape && LyricsState.fullscreen) {
+                LyricsState.toggle-fullscreen();
+                return EventResult.accept;
+            }
+            return EventResult.reject;
+        }
+        // touches ignorées par l'élément actif
+        key-pressed(e) => {
+            if (LyricsState.mode != 0) {
+                return EventResult.reject;
+            }
+            if (e.text == " ") {
+                LyricsState.toggle-play();
+            } else if (e.modifiers.control && e.text == Key.LeftArrow) {
+                LyricsState.previous();
+            } else if (e.modifiers.control && e.text == Key.RightArrow) {
+                LyricsState.next();
+            } else if (e.text == Key.LeftArrow) {
+                LyricsState.seek-relative(-5000);
+            } else if (e.text == Key.RightArrow) {
+                LyricsState.seek-relative(5000);
+            } else {
+                return EventResult.reject;
+            }
+            return EventResult.accept;
+        }
+        LyricsPane {
+            width: parent.width;
+            height: parent.height;
+            floating: true;
+        }
+    }
+}

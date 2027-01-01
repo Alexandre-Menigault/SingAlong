@@ -1,0 +1,107 @@
+import { Palette, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { AppState } from "../app-state.slint";
+import { IconButton } from "../widgets/icon-button.slint";
+import { CoverImage } from "../widgets/cover-image.slint";
+import { Chip } from "../widgets/chip.slint";
+import { QueueList } from "../widgets/queue-list.slint";
+
+// Panneau de droite (repliable) : pochette et informations de la piste en cours.
+export component NowPlayingPanel inherits Rectangle {
+    width: AppState.right-panel-open ? 320px : 0px;
+    visible: AppState.right-panel-open || self.width > 0px;
+    clip: true;
+    background: Palette.alternate-background;
+    animate width {
+        duration: 170ms;
+        easing: ease-out;
+    }
+
+    // contenu de largeur fixe : il est simplement rogné pendant l'animation
+    Rectangle {
+        x: 0px;
+        width: 320px;
+        height: parent.height;
+
+        VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+
+            HorizontalLayout {
+                Text {
+                    text: @tr("NOW PLAYING");
+                    font-size: 11px;
+                    color: Palette.foreground.with-alpha(0.6);
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                IconButton {
+                    persistent: true;
+                    icon: @image-url("../icons/chevron-right.svg");
+                    width: 28px;
+                    height: 28px;
+                    icon-size: 20px;
+                    clicked => { AppState.toggle-right-panel(); }
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+                Chip { persistent: true; text: @tr("Info"); active: AppState.panel-tab == 0; clicked => { AppState.panel-tab = 0; } }
+                Chip { persistent: true; text: @tr("Queue"); active: AppState.panel-tab == 1; clicked => { AppState.panel-tab = 1; } }
+                Rectangle { horizontal-stretch: 1; }
+            }
+
+            if AppState.panel-tab == 1 : QueueList { vertical-stretch: 1; }
+
+            if AppState.panel-tab == 0 : CoverImage {
+                width: 288px;
+                height: 288px;
+                radius: 10px;
+                source: AppState.np-cover;
+                has-image: AppState.np-has-cover;
+            }
+
+            if AppState.panel-tab == 0 && !AppState.has-track : Text {
+                text: @tr("No track playing");
+                color: Palette.foreground.with-alpha(0.55);
+                horizontal-alignment: center;
+            }
+            if AppState.panel-tab == 0 && AppState.has-track : VerticalLayout {
+                spacing: 3px;
+                Text { text: AppState.np-title; font-size: 20px; font-weight: 700; overflow: elide; }
+                Text { text: AppState.np-artist; font-size: 15px; overflow: elide; }
+                Text { text: AppState.np-album; font-size: 13px; color: Palette.foreground.with-alpha(0.6); overflow: elide; }
+            }
+
+            Rectangle {
+                height: 1px;
+                background: Palette.border;
+                visible: AppState.has-track && AppState.panel-tab == 0;
+            }
+
+            if AppState.panel-tab == 0 : ScrollView {
+                vertical-stretch: 1;
+                VerticalLayout {
+                    spacing: 6px;
+                    for kv in AppState.np-details : HorizontalLayout {
+                        spacing: 10px;
+                        Text {
+                            text: kv.label;
+                            width: 92px;
+                            font-size: 12px;
+                            color: Palette.foreground.with-alpha(0.55);
+                            overflow: elide;
+                        }
+                        Text {
+                            text: kv.value;
+                            font-size: 12px;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
