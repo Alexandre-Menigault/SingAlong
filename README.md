@@ -9,10 +9,11 @@ Library cached in SQLite, gapless playback, playlists, synchronised lyrics (view
 ## Features
 
 - **Library**: artist → album → track, cached with file paths so nothing is rediscovered at launch. Incremental rescan on startup; missing files are greyed out (never deleted) and come back when the file reappears.
+- **Formats**: MP3, FLAC, Ogg Vorbis, AAC, ALAC, WAV and AIFF (see [Audio formats](#audio-formats)).
 - **Playback**: gapless, seek, volume (mouse wheel, click the icon to mute), shuffle, repeat (off / one / all), play queue you can reorder by drag and drop.
 - **Playlists**: create, rename, delete, add tracks, reorder by drag and drop. Double-click an album, artist or playlist to replace the queue with it.
 - **Browsing**: sort by title, artist, album, track number or year; search tracks, albums and artists (case and accent insensitive); artist view as a cover grid, newest first.
-- **Cover art**: embedded art, or `cover.jpg` / `folder.png` in the album folder; thumbnails are cached.
+- **Cover art**: embedded art or an image in the album folder (see [Folders and covers](#folders-and-covers)); thumbnails are cached.
 - **Lyrics**: embedded lyrics (`USLT`, `LYRICS`, `©lyr`), line-synced when in LRC format; click a line to seek; detachable, full-screen window. Write and synchronise lyrics with the keyboard (tap-sync) and save them into the file, keeping other tags.
 - **Online lyrics**: “Find online” searches [LRCLIB](https://lrclib.net), preferring synced lyrics of the right duration; preview, then save into the file. Nothing is sent until you press Search, and only the title and artist you see in the form.
 - **Publish lyrics**: when LRCLIB has none for a track, publish the lyrics embedded in the file. Needs title, artist and album tags; you see what will be sent and confirm first. LRCLIB asks for a proof of work, computed in the background.
@@ -70,6 +71,46 @@ Add your music in **Source folders** (sidebar); it is scanned now and at every l
 | **Play** / **Shuffle** buttons | Play in order / start on a random track |
 | Middle-click the duration | Toggle elapsed / remaining time |
 | Right panel | Track info and play queue (drag ⋮⋮ to reorder) |
+
+### Audio formats
+
+| Format | Extensions |
+|---|---|
+| MP3 | `.mp3` |
+| FLAC | `.flac` |
+| Ogg Vorbis | `.ogg`, `.oga` |
+| AAC (LC) | `.m4a`, `.aac` |
+| Apple Lossless (ALAC) | `.m4a` |
+| WAV | `.wav` |
+| AIFF | `.aif`, `.aiff` |
+
+Files with other extensions are ignored by the scan. Opus is not supported, including in an `.ogg` file.
+
+### Folders and covers
+
+No particular directory layout is required. Source folders are scanned recursively, and artists, albums and titles come from the **tags**, not from folder or file names:
+
+- the artist grouping uses the album artist tag, else the artist tag;
+- the album uses the album tag;
+- a track without a title tag shows its file name.
+
+One folder per album is still recommended, because that is where cover images are looked up:
+
+    Music/
+    └── Artist/
+        └── Album/
+            ├── cover.jpg
+            ├── 01 First song.flac
+            └── 02 Second song.flac
+
+A cover image is a file named `cover`, `folder`, `front`, `albumart` or `album` (in that order of priority), with a `.jpg`, `.jpeg` or `.png` extension, in any letter case. It must sit in the same folder as the audio files: parent folders are not searched.
+
+| | First choice | Otherwise |
+|---|---|---|
+| **Album** (album grid, album header) | Image in the folder of the album's first track | Art embedded in one of its first 3 tracks |
+| **Track** (now playing, mini player, lyrics background, colours, MPRIS) | Art embedded in the file (front cover if there is one, else the first picture) | Image in the track's folder |
+
+“First” follows disc number, then track number. For an album split into `CD1/`, `CD2/` subfolders, put the image in each of them: the album uses the one next to its first track, and each track without embedded art uses the one in its own folder.
 
 ### Keyboard
 

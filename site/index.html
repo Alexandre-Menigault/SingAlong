@@ -14,6 +14,7 @@
   <a class="brand" href="./"><img src="img/icon.svg" alt="" width="28" height="28">SingAlong</a>
   <nav>
     <a href="#lyrics">Lyrics</a>
+    <a href="#folders">Folders</a>
     <a href="#install">Install</a>
     <a href="https://github.com/Alexandre-Menigault/SingAlong">Source code</a>
   </nav>
@@ -78,6 +79,31 @@
       <div><dt>Keyboard all the way</dt><dd>Everything works without a mouse. Press <kbd>F1</kbd> in the app for the list.</dd></div>
       <div><dt>Picks up where you left</dt><dd>The queue and position come back at the next launch, paused.</dd></div>
     </dl>
+  </section>
+
+  <section id="folders" class="wrap folders">
+    <h2>Folders and covers</h2>
+    <p>SingAlong reads <strong>MP3</strong>, <strong>FLAC</strong>, <strong>Ogg Vorbis</strong>, <strong>AAC</strong>, <strong>Apple Lossless</strong>, <strong>WAV</strong> and <strong>AIFF</strong> (<code>.mp3</code>, <code>.flac</code>, <code>.ogg</code>, <code>.oga</code>, <code>.m4a</code>, <code>.aac</code>, <code>.wav</code>, <code>.aif</code>, <code>.aiff</code>). Other files are ignored, and Opus is not supported.</p>
+    <div class="split">
+      <div>
+        <p>No particular layout is required. Source folders are scanned recursively, and artists, albums and titles come from the <strong>tags</strong>, not from folder names. A track without a title tag shows its file name.</p>
+        <p>One folder per album is still recommended, because that is where cover images are looked up:</p>
+        <pre><code>Music/
+└── Artist/
+    └── Album/
+        ├── cover.jpg
+        ├── 01 First song.flac
+        └── 02 Second song.flac</code></pre>
+      </div>
+      <div>
+        <h3>Album cover</h3>
+        <p>An image in the folder of the album’s first track (by disc, then track number). Without one, the art embedded in one of its first three tracks.</p>
+        <h3>Track cover</h3>
+        <p>The art embedded in the file (front cover if there is one, else the first picture). Without it, the image in the track’s folder.</p>
+        <h3>Accepted images</h3>
+        <p><code>cover</code>, <code>folder</code>, <code>front</code>, <code>albumart</code> or <code>album</code>, in that order of priority, as <code>.jpg</code>, <code>.jpeg</code> or <code>.png</code>, in any letter case. Parent folders are not searched: for an album split into <code>CD1/</code> and <code>CD2/</code>, put the image in each.</p>
+      </div>
+    </div>
   </section>
 
   <section id="install" class="wrap install">

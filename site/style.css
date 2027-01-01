@@ -75,7 +75,7 @@ dl { display: grid; gap: 2rem 3rem; margin: 0; grid-template-columns: repeat(aut
 dt { font-weight: 700; }
 dd { margin: .25rem 0 0; color: var(--muted); }
 
-.install { padding-bottom: 5rem; }
+.folders, .install { padding-bottom: 5rem; }
 pre { background: var(--panel); padding: 1rem; border-radius: .5rem; overflow-x: auto; font-size: .875rem; }
 code { font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: .92em; }
 
