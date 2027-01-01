@@ -98,6 +98,12 @@ export global LyricsState {
     callback replay-line(int);                 // synchronisation : réécouter à partir de cette ligne
     callback save();
     callback save-plain(string);
+    // alerte « le texte simple effacera la synchronisation »
+    in-out property <bool> plain-warning;
+    in property <bool> plain-can-sync;           // au moins une ligne peut porter un repère
+    in property <int> plain-unmarked;            // lignes qui restent à repérer
+    callback save-plain-confirmed(string);
+    callback save-synced(string);
     callback online-open();
     callback online-search(string, string);
     callback online-pick(int);

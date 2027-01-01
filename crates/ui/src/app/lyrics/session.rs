@@ -29,7 +29,7 @@ pub(super) enum SyncError {
 }
 
 /// Lignes à synchroniser et ligne courante.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct SyncSession {
     pub(super) lines: Vec<EditLine>,
     pub(super) cursor: usize,
@@ -82,6 +82,21 @@ impl SyncSession {
         self.cursor = new.iter().position(|l| !l.skipped() && l.time.is_none()).unwrap_or(new.len());
         self.lines = new;
         true
+    }
+
+    pub(super) fn has_marks(&self) -> bool {
+        self.lines.iter().any(|l| l.time.is_some())
+    }
+
+    /// Nombre de lignes qui resteraient à repérer avec ce texte, sans modifier la session.
+    /// `None` s'il n'y a aucune ligne à synchroniser.
+    pub(super) fn unmarked_in(&self, text: &str) -> Option<usize> {
+        let mut candidate = self.clone();
+        if !candidate.set_text(text) {
+            return None;
+        }
+        let (marked, total) = candidate.progress();
+        Some(total - marked)
     }
 
     pub(super) fn text(&self) -> String {
@@ -214,6 +229,20 @@ mod tests {
         assert_eq!(s.cursor, 1);
         assert!(!s.set_text("  \n"));
         assert_eq!(s.text(), "a\nautre");
+    }
+
+    #[test]
+    fn unmarked_lines_are_counted_without_touching_the_session() {
+        let mut s = session("a\nb");
+        s.tap(1000, 0);
+        s.tap(2000, 0);
+        assert!(s.has_marks());
+        assert_eq!(s.unmarked_in("a\n\n#CHORUS\nb"), Some(0));
+        assert_eq!(s.unmarked_in("a\n#INSTRUMENTAL\nautre"), Some(2));
+        assert_eq!(s.unmarked_in("#OUTRO"), None);
+        assert_eq!(times(&s), [Some(1000), Some(2000)]);
+        s.clear_marks();
+        assert!(!s.has_marks());
     }
 
     #[test]

@@ -106,6 +106,8 @@ pub(super) fn wire_lyrics(s: &LyricsState<'_>, app: &Rc<RefCell<App>>) {
     hook!(s, app, on_replay_line, [i] => lyr_replay_line);
     hook!(s, app, on_save, [] => lyr_save);
     hook!(s, app, on_save_plain, [t] => lyr_save_plain);
+    hook!(s, app, on_save_plain_confirmed, [t] => lyr_write_plain);
+    hook!(s, app, on_save_synced, [t] => lyr_save_synced);
     hook!(s, app, on_online_open, [] => lyr_online_open);
     hook!(s, app, on_online_search, [t, a] => lyr_online_search);
     hook!(s, app, on_online_pick, [i] => lyr_online_pick);

@@ -111,6 +111,24 @@ msgstr "Écris ou colle les paroles : une ligne par ligne chantée. Les lignes v
 msgid "Save as plain text"
 msgstr "Enregistrer en texte simple"
 
+msgid "Saving as plain text will erase the synchronisation markers."
+msgstr "Enregistrer en texte simple effacera les balises de synchronisation."
+
+msgid "Every line has a marker: you can save the synchronised lyrics instead."
+msgstr "Toutes les lignes sont synchronisées : tu peux enregistrer les paroles synchronisées à la place."
+
+msgid "Lines left to synchronise: {}. Synchronise them first to keep the markers."
+msgstr "Lignes restant à synchroniser : {}. Synchronise-les d’abord pour conserver les balises."
+
+msgid "Erase and save as plain text"
+msgstr "Effacer et enregistrer en texte simple"
+
+msgid "Save synchronised lyrics"
+msgstr "Enregistrer les paroles synchronisées"
+
+msgid "Synchronise first →"
+msgstr "Synchroniser d’abord →"
+
 msgid "Synchronise →"
 msgstr "Synchroniser →"
 

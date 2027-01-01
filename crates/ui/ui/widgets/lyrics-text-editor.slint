@@ -36,6 +36,8 @@ export component LyricsTextEditor inherits Rectangle {
             font-size: 16px;
             // sans retour à la ligne automatique, « Début » mène bien au début de la ligne
             wrap: no-wrap;
+            // le texte change : l'alerte ne décrit plus ce qui serait enregistré
+            edited => { LyricsState.plain-warning = false; }
         }
         if LyricsState.error != "" : Text {
             text: LyricsState.error;
@@ -51,7 +53,7 @@ export component LyricsTextEditor inherits Rectangle {
                 editor.focus();
             }
         }
-        HorizontalLayout {
+        if !LyricsState.plain-warning : HorizontalLayout {
             spacing: 8px;
             alignment: end;
             AppButton { text: @tr("Cancel"); clicked => { LyricsState.edit-cancel(); } }
@@ -64,6 +66,53 @@ export component LyricsTextEditor inherits Rectangle {
                 text: @tr("Synchronise →");
                 primary: true;
                 clicked => { LyricsState.to-sync(LyricsState.edit-text); }
+            }
+        }
+        if LyricsState.plain-warning : VerticalLayout {
+            spacing: 8px;
+            Text {
+                text: @tr("Saving as plain text will erase the synchronisation markers.");
+                color: Theme.danger;
+                font-weight: 700;
+                wrap: word-wrap;
+            }
+            if LyricsState.plain-can-sync : Text {
+                text: LyricsState.plain-unmarked == 0
+                    ? @tr("Every line has a marker: you can save the synchronised lyrics instead.")
+                    : @tr("Lines left to synchronise: {}. Synchronise them first to keep the markers.", LyricsState.plain-unmarked);
+                wrap: word-wrap;
+            }
+            FlexboxLayout {
+                spacing: 8px;
+                flex-wrap: wrap;
+                alignment: end;
+                cancel := AppButton { text: @tr("Cancel"); clicked => { LyricsState.plain-warning = false; } }
+                // le focus va sur « Annuler », le choix sans risque
+                Timer {
+                    interval: 60ms;
+                    running: true;
+                    triggered => {
+                        self.running = false;
+                        cancel.focus-button();
+                    }
+                }
+                AppButton {
+                    text: @tr("Erase and save as plain text");
+                    enabled: !LyricsState.saving;
+                    clicked => { LyricsState.save-plain-confirmed(LyricsState.edit-text); }
+                }
+                if LyricsState.plain-can-sync : AppButton {
+                    text: LyricsState.plain-unmarked == 0 ? @tr("Save synchronised lyrics") : @tr("Synchronise first →");
+                    primary: true;
+                    enabled: !LyricsState.saving;
+                    clicked => {
+                        if (LyricsState.plain-unmarked == 0) {
+                            LyricsState.save-synced(LyricsState.edit-text);
+                        } else {
+                            LyricsState.to-sync(LyricsState.edit-text);
+                        }
+                    }
+                }
             }
         }
     }

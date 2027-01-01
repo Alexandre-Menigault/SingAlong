@@ -29,6 +29,7 @@ impl App {
         self.lyr.mode = mode;
         self.lyr_apply(|s| {
             s.set_mode(mode as i32);
+            s.set_plain_warning(false);
             s.set_error(SharedString::default());
         });
     }
@@ -205,8 +206,33 @@ impl App {
         self.lyr_begin_save(path, out.to_text());
     }
 
+    /// Enregistrement en texte simple ; s'il ferait perdre des repères, demande d'abord confirmation.
     pub(in crate::app) fn lyr_save_plain(&mut self, text: SharedString) {
+        if !self.lyr.lyrics.synced && !self.lyr.session.has_marks() {
+            self.lyr_write_plain(text);
+            return;
+        }
+        let unmarked = self.lyr.session.unmarked_in(&text);
+        self.lyr_apply(|s| {
+            s.set_error(SharedString::default());
+            s.set_plain_can_sync(unmarked.is_some());
+            s.set_plain_unmarked(unmarked.unwrap_or(0) as i32);
+            s.set_plain_warning(true);
+        });
+    }
+
+    /// Depuis l'alerte : garde la synchronisation et l'enregistre (toutes les lignes sont repérées).
+    pub(in crate::app) fn lyr_save_synced(&mut self, text: SharedString) {
+        self.lyr_to_sync(text);
+        if self.lyr.mode == LyricsMode::Sync {
+            self.lyr_save();
+        }
+    }
+
+    /// Enregistre le texte sans aucun repère.
+    pub(in crate::app) fn lyr_write_plain(&mut self, text: SharedString) {
         let Some(path) = self.lyr.edit_path.clone() else { return };
+        self.lyr_apply(|s| s.set_plain_warning(false));
         let text = text.lines().map(str::trim_end).collect::<Vec<_>>().join("\n").trim().to_owned();
         if text.is_empty() {
             self.lyr_error(&tr("The text is empty."));
