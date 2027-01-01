@@ -11,11 +11,73 @@ use lofty::tag::{ItemKey, Tag, TagExt};
 use crate::error::{Error, Result};
 use crate::tags;
 
+/// Tag de bloc, à la Musixmatch : une ligne à lui seul (`#CHORUS`, `#INSTRUMENTAL`…).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BlockTag {
+    Intro,
+    Verse,
+    PreChorus,
+    Chorus,
+    Hook,
+    Bridge,
+    Instrumental,
+    Outro,
+}
+
+impl BlockTag {
+    pub const ALL: [BlockTag; 8] = [
+        BlockTag::Intro,
+        BlockTag::Verse,
+        BlockTag::PreChorus,
+        BlockTag::Chorus,
+        BlockTag::Hook,
+        BlockTag::Bridge,
+        BlockTag::Instrumental,
+        BlockTag::Outro,
+    ];
+
+    /// Forme écrite dans les paroles.
+    pub fn name(self) -> &'static str {
+        match self {
+            BlockTag::Intro => "#INTRO",
+            BlockTag::Verse => "#VERSE",
+            BlockTag::PreChorus => "#PRE-CHORUS",
+            BlockTag::Chorus => "#CHORUS",
+            BlockTag::Hook => "#HOOK",
+            BlockTag::Bridge => "#BRIDGE",
+            BlockTag::Instrumental => "#INSTRUMENTAL",
+            BlockTag::Outro => "#OUTRO",
+        }
+    }
+
+    /// La ligne est-elle un tag connu (sans tenir compte de la casse) ?
+    pub fn parse(line: &str) -> Option<BlockTag> {
+        let line = line.trim();
+        Self::ALL.into_iter().find(|t| t.name().eq_ignore_ascii_case(line))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct LyricLine {
     /// Instant d'apparition en millisecondes (`None` pour des paroles non synchronisées).
     pub time_ms: Option<u64>,
     pub text: String,
+}
+
+impl LyricLine {
+    pub fn tag(&self) -> Option<BlockTag> {
+        BlockTag::parse(&self.text)
+    }
+
+    /// Peut porter un repère : tout sauf les tags autres que `#INSTRUMENTAL`.
+    pub fn syncable(&self) -> bool {
+        syncable(&self.text)
+    }
+}
+
+/// Voir [`LyricLine::syncable`].
+pub fn syncable(text: &str) -> bool {
+    matches!(BlockTag::parse(text), None | Some(BlockTag::Instrumental))
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -113,7 +175,7 @@ impl Lyrics {
             if times.is_empty() {
                 lines.push(LyricLine { time_ms: None, text });
             } else {
-                any_time = true;
+                any_time |= syncable(&text);
                 for t in times {
                     let t = (t as i64 - offset).max(0) as u64;
                     lines.push(LyricLine { time_ms: Some(t), text: text.clone() });
@@ -124,17 +186,25 @@ impl Lyrics {
         if any_time {
             // Les lignes sans horodatage héritent de celui de la précédente.
             let mut last = 0;
-            for l in &mut lines {
+            for l in lines.iter_mut().filter(|l| l.syncable()) {
                 match l.time_ms {
                     Some(t) => last = t,
                     None => l.time_ms = Some(last),
                 }
+            }
+            // Un tag sans repère reste devant la ligne qui le suit.
+            let mut next = u64::MAX;
+            for l in lines.iter_mut().rev() {
+                next = *l.time_ms.get_or_insert(next);
             }
             lines.sort_by_key(|l| l.time_ms);
         } else {
             while lines.last().is_some_and(|l| l.text.is_empty()) {
                 lines.pop();
             }
+        }
+        for l in lines.iter_mut().filter(|l| !l.syncable()) {
+            l.time_ms = None;
         }
         Lyrics { header, lines, synced: any_time }
     }
@@ -143,11 +213,34 @@ impl Lyrics {
         self.lines.iter().map(|l| l.text.as_str()).collect::<Vec<_>>().join("\n")
     }
 
+    /// Texte sans les tags de blocs (recherche).
+    pub fn sung_text(&self) -> String {
+        self.lines.iter().filter(|l| l.tag().is_none()).map(|l| l.text.as_str()).collect::<Vec<_>>().join("\n")
+    }
+
+    /// Paroles sans tags, pour les services qui ne les connaissent pas : un `#INSTRUMENTAL`
+    /// repéré devient une ligne vide horodatée (l'usage en LRC), les autres disparaissent.
+    pub fn without_tags(&self) -> Lyrics {
+        let lines = self
+            .lines
+            .iter()
+            .filter_map(|l| match l.tag() {
+                None => Some(l.clone()),
+                Some(BlockTag::Instrumental) => l.time_ms.map(|t| LyricLine { time_ms: Some(t), text: String::new() }),
+                Some(_) => None,
+            })
+            .collect();
+        Lyrics { header: self.header.clone(), lines, synced: self.synced }
+    }
+
     /// LRC si toutes les lignes sont horodatées, sinon texte simple.
     pub fn to_text(&self) -> String {
-        if self.synced && self.lines.iter().all(|l| l.time_ms.is_some()) {
+        if self.synced && self.lines.iter().all(|l| l.time_ms.is_some() || !l.syncable()) {
             let mut out: Vec<String> = self.header.clone();
-            out.extend(self.lines.iter().map(|l| format!("[{}]{}", format_timestamp(l.time_ms.unwrap_or(0)), l.text)));
+            out.extend(self.lines.iter().map(|l| match l.time_ms {
+                Some(t) if l.syncable() => format!("[{}]{}", format_timestamp(t), l.text),
+                _ => l.text.clone(),
+            }));
             out.join("\n")
         } else {
             self.plain_text()
@@ -159,8 +252,8 @@ impl Lyrics {
         if !self.synced {
             return None;
         }
-        let n = self.lines.partition_point(|l| l.time_ms.is_some_and(|t| t <= pos_ms));
-        n.checked_sub(1)
+        // Parcours linéaire : les tags sans repère empêchent une recherche dichotomique.
+        self.lines.iter().rposition(|l| l.time_ms.is_some_and(|t| t <= pos_ms))
     }
 }
 
@@ -240,6 +333,36 @@ mod tests {
         assert_eq!(synced.to_text(), "[ar:X]\n[00:01.23]a\n[62:03.45]b");
         assert_eq!(Lyrics::parse(&synced.to_text()), synced);
         assert_eq!(format_timestamp(999), "00:01.00");
+    }
+
+    #[test]
+    fn only_the_instrumental_tag_carries_a_time() {
+        let raw = "#INTRO\n[00:01.00]#instrumental\n#CHORUS\n[00:10.00]a\n[00:12.00]#VERSE\n[00:20.00]b\n#OUTRO";
+        let l = Lyrics::parse(raw);
+        let got: Vec<(Option<u64>, &str)> = l.lines.iter().map(|x| (x.time_ms, x.text.as_str())).collect();
+        assert_eq!(
+            got,
+            vec![
+                (None, "#INTRO"),
+                (Some(1_000), "#instrumental"),
+                (None, "#CHORUS"),
+                (Some(10_000), "a"),
+                (None, "#VERSE"),
+                (Some(20_000), "b"),
+                (None, "#OUTRO"),
+            ]
+        );
+        assert_eq!(l.current_index(500), None);
+        assert_eq!(l.current_index(5_000), Some(1));
+        assert_eq!(l.current_index(15_000), Some(3), "un tag sans repère n'est jamais courant");
+        assert_eq!(l.current_index(99_000), Some(5));
+        assert_eq!(Lyrics::parse(&l.to_text()), l);
+        assert_eq!(l.sung_text(), "a\nb");
+        assert_eq!(l.without_tags().to_text(), "[00:01.00]\n[00:10.00]a\n[00:20.00]b");
+
+        let plain = Lyrics::parse("#CHORUS\n#hashtag\nla");
+        assert!(!plain.synced);
+        assert_eq!(plain.sung_text(), "#hashtag\nla", "seuls les tags connus sont des tags");
     }
 
     #[test]

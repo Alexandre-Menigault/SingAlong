@@ -656,3 +656,33 @@ msgstr "Publier"
 
 msgid "Mini player"
 msgstr "Mini-lecteur"
+
+msgid "Intro"
+msgstr "Intro"
+
+msgid "Verse"
+msgstr "Couplet"
+
+msgid "Pre-chorus"
+msgstr "Pré-refrain"
+
+msgid "Chorus"
+msgstr "Refrain"
+
+msgid "Hook"
+msgstr "Accroche"
+
+msgid "Bridge"
+msgstr "Pont"
+
+msgid "Instrumental"
+msgstr "Instrumental"
+
+msgid "Outro"
+msgstr "Outro"
+
+msgid "Of the block tags, only #INSTRUMENTAL takes a marker."
+msgstr "Parmi les tags de blocs, seul #INSTRUMENTAL reçoit un repère."
+
+msgid "A tag is inserted on its own line, above the line holding the cursor."
+msgstr "Le tag est inséré sur sa propre ligne, au-dessus de celle du curseur."

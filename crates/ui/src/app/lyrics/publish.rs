@@ -39,7 +39,8 @@ impl App {
         let (Some(title), Some(artist), Some(album)) = (meta.title, meta.artist, meta.album) else {
             return self.lyr_online_message(tr("Publishing needs the title, artist and album tags."));
         };
-        let lyrics = &self.lyr.lyrics;
+        // LRCLIB ne connaît pas les tags de blocs.
+        let lyrics = self.lyr.lyrics.without_tags();
         if lyrics.lines.is_empty() {
             return self.lyr_online_message(tr("This file has no lyrics to publish."));
         }

@@ -1,0 +1,29 @@
+import { Theme } from "../theme.slint";
+
+// Étiquette d'un tag de bloc (#CHORUS…), dans le lecteur et la synchronisation.
+export component TagPill inherits Rectangle {
+    in property <string> text;
+    in property <length> font-size: 12px;
+    in property <color> ink;
+    in property <bool> active: false;
+
+    width: label.preferred-width + root.font-size * 2;
+    height: root.font-size * 2;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: root.active ? Theme.accent : root.ink.with-alpha(0.35);
+    background: root.active ? Theme.accent : root.ink.with-alpha(0.08);
+    animate background { duration: 250ms; }
+
+    label := Text {
+        text: root.text;
+        width: parent.width;
+        height: parent.height;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-size: root.font-size;
+        font-weight: 700;
+        letter-spacing: root.font-size * 0.12;
+        color: root.active ? Theme.on-accent : root.ink.with-alpha(0.8);
+    }
+}

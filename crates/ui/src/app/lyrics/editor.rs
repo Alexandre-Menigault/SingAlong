@@ -4,14 +4,22 @@ use std::path::PathBuf;
 use std::thread;
 
 use singalong_core::i18n::{tr, trf};
-use singalong_core::lyrics::{self, format_timestamp, Lyrics};
+use singalong_core::lyrics::{self, format_timestamp, BlockTag, Lyrics};
 use singalong_core::player::Command;
-use slint::SharedString;
+use slint::platform::{Key, WindowEvent};
+use slint::{ComponentHandle, SharedString, Timer};
 
+use super::display::tag_label;
 use super::session::{SyncError, SyncSession};
 use super::LyricsMode;
 use crate::app::{with_app, App};
-use crate::EditRow;
+use crate::{AppWindow, EditRow, LyricsWindow};
+
+/// Fenêtre où l'éditeur est affiché.
+enum EditorWindow {
+    Main(slint::Weak<AppWindow>),
+    Detached(slint::Weak<LyricsWindow>),
+}
 
 /// Bornes du décalage de saisie réglable dans l'éditeur.
 const TAP_OFFSET_RANGE_MS: std::ops::RangeInclusive<i32> = -1500..=500;
@@ -66,6 +74,38 @@ impl App {
         self.lyr_set_mode(LyricsMode::Text);
     }
 
+    /// Insère un tag de bloc au-dessus de la ligne du curseur. Slint n'expose pas la position du
+    /// curseur : on tape dans l'éditeur (Début, puis le tag), ce qui reste annulable par Ctrl+Z.
+    pub(in crate::app) fn lyr_insert_tag(&mut self, tag: SharedString) {
+        let window = match (&self.lyr.window, self.win.upgrade()) {
+            (Some(w), _) => Some(EditorWindow::Detached(w.as_weak())),
+            (None, Some(w)) => Some(EditorWindow::Main(w.as_weak())),
+            (None, None) => None,
+        };
+        let Some(window) = window else { return };
+        // Hors de l'emprunt de l'application, une fois le focus rendu à l'éditeur.
+        Timer::single_shot(Default::default(), move || {
+            let type_text = |w: &slint::Window| {
+                for text in [SharedString::from(Key::Home), slint::format!("{tag}\n")] {
+                    w.dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+                    w.dispatch_event(WindowEvent::KeyReleased { text });
+                }
+            };
+            match window {
+                EditorWindow::Main(w) => {
+                    if let Some(w) = w.upgrade() {
+                        type_text(w.window());
+                    }
+                }
+                EditorWindow::Detached(w) => {
+                    if let Some(w) = w.upgrade() {
+                        type_text(w.window());
+                    }
+                }
+            }
+        });
+    }
+
     // ------------------------------------------------------------ tap-sync
 
     fn lyr_push_edit(&self) {
@@ -79,6 +119,8 @@ impl App {
                 time_text: l.time.map(format_timestamp).unwrap_or_default().into(),
                 marked: l.time.is_some(),
                 blank: l.blank(),
+                tag: BlockTag::parse(&l.text).map(tag_label).unwrap_or_default(),
+                syncable: !l.skipped(),
             })
             .collect();
         self.lyr.edit_rows.set_vec(rows);

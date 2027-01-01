@@ -103,6 +103,8 @@ Open **Lyrics** → *Add* / *Edit*, paste the text (one line per sung line), the
 
 A tap offset (default −150 ms) compensates for reaction time. Lyrics are saved as LRC in the file's standard lyrics field once every line has a marker.
 
+**Block tags** (as on Musixmatch) go on their own line: `#INTRO`, `#VERSE`, `#PRE-CHORUS`, `#CHORUS`, `#HOOK`, `#BRIDGE`, `#INSTRUMENTAL`, `#OUTRO`. Buttons in the text editor insert them above the cursor's line. The reader shows them as labels. Only `#INSTRUMENTAL` takes a time marker; the others are saved as untimed lines. Tags are left out of lyrics search and of what is published to LRCLIB (a timed `#INSTRUMENTAL` is sent as an empty timed line).
+
 ### Options
 
 - `singalong-ui --db <file>`: use another library database.

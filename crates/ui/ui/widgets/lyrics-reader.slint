@@ -2,6 +2,7 @@ import { KeyNav } from "../keynav.slint";
 import { Theme } from "../theme.slint";
 import { LyricsState } from "../lyrics-state.slint";
 import { AppButton } from "app-button.slint";
+import { TagPill } from "tag-pill.slint";
 
 // Affichage des paroles : la ligne courante reste centrée (défilement animé) ; clic sur une
 // ligne synchronisée = aller à ce moment ; molette = parcourir.
@@ -25,7 +26,7 @@ export component LyricsReader inherits Rectangle {
     // ↑ ↓ : ligne précédente / suivante (paroles synchronisées), sinon défilement.
     function step(d: int) {
         if (LyricsState.synced && LyricsState.rows.length > 0) {
-            LyricsState.line-clicked(clamp(root.current-line + d, 0, LyricsState.rows.length - 1));
+            LyricsState.step-line(d);
         } else {
             root.manual = clamp(root.manual - d * root.line-h, root.low, root.content-h);
         }
@@ -106,14 +107,23 @@ export component LyricsReader inherits Rectangle {
                 padding-top: root.font * 0.3;
                 padding-bottom: root.font * 0.3;
                 Text {
-                    text: row.text;
+                    text: row.tag == "" ? row.text : row.tag;
                     wrap: word-wrap;
                     font-size: root.font * 1.15;
                     font-weight: 700;
                     color: transparent;
                 }
             }
-            Text {
+            if row.tag != "" : TagPill {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                text: row.tag;
+                font-size: root.font * 0.55;
+                ink: LyricsState.ink;
+                active: LyricsState.synced && is-current;
+                opacity: LyricsState.synced && i < root.current-line ? 0.5 : 1;
+            }
+            if row.tag == "" : Text {
                 x: 40px;
                 width: parent.width - 80px;
                 height: parent.height;
@@ -136,8 +146,8 @@ export component LyricsReader inherits Rectangle {
                 }
             }
             TouchArea {
-                enabled: LyricsState.synced;
-                mouse-cursor: pointer;
+                enabled: LyricsState.synced && row.timed;
+                mouse-cursor: self.enabled ? MouseCursor.pointer : MouseCursor.default;
                 clicked => { LyricsState.line-clicked(i); }
             }
         }

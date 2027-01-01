@@ -64,7 +64,7 @@ pub fn read_meta(path: &Path) -> Result<TrackMeta> {
         meta.has_cover = !tag.pictures().is_empty();
         let lyrics = clean(tag.get_string(&ItemKey::Lyrics));
         meta.has_lyrics = lyrics.is_some();
-        meta.lyrics = lyrics.map(|raw| Lyrics::parse(&raw).plain_text());
+        meta.lyrics = lyrics.map(|raw| Lyrics::parse(&raw).sung_text());
     }
     Ok(meta)
 }

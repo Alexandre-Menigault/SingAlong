@@ -2,6 +2,7 @@ import { Palette, TextEdit } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { LyricsState } from "../lyrics-state.slint";
 import { AppButton } from "app-button.slint";
+import { Chip } from "chip.slint";
 
 // Étape 1 de l'édition : saisie du texte des paroles.
 export component LyricsTextEditor inherits Rectangle {
@@ -12,10 +13,29 @@ export component LyricsTextEditor inherits Rectangle {
             wrap: word-wrap;
             color: Palette.foreground.with-alpha(0.65);
         }
+        FlexboxLayout {
+            spacing: 6px;
+            flex-wrap: wrap;
+            for tag in ["#INTRO", "#VERSE", "#PRE-CHORUS", "#CHORUS", "#HOOK", "#BRIDGE", "#INSTRUMENTAL", "#OUTRO"] : Chip {
+                text: tag;
+                clicked => {
+                    editor.focus();
+                    LyricsState.insert-tag(tag);
+                }
+            }
+        }
+        Text {
+            text: @tr("A tag is inserted on its own line, above the line holding the cursor.");
+            wrap: word-wrap;
+            font-size: 12px;
+            color: Palette.foreground.with-alpha(0.5);
+        }
         editor := TextEdit {
             vertical-stretch: 1;
             text <=> LyricsState.edit-text;
             font-size: 16px;
+            // sans retour à la ligne automatique, « Début » mène bien au début de la ligne
+            wrap: no-wrap;
         }
         if LyricsState.error != "" : Text {
             text: LyricsState.error;

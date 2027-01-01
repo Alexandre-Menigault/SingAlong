@@ -3,6 +3,7 @@ import { Theme } from "../theme.slint";
 import { LyricsState } from "../lyrics-state.slint";
 import { AppButton } from "app-button.slint";
 import { IconButton } from "icon-button.slint";
+import { TagPill } from "tag-pill.slint";
 
 // Étape 2 : tap-sync. Pendant que la piste joue :
 //   ↓  place un repère (instant courant) sur la ligne marquée ▶ puis passe à la suivante
@@ -82,7 +83,8 @@ export component LyricsSyncEditor inherits Rectangle {
                 IconButton { icon: @image-url("../icons/down.svg"); clicked => { LyricsState.tap-down(); fs.focus(); } }
                 IconButton { icon: @image-url("../icons/up.svg"); clicked => { LyricsState.tap-up(); fs.focus(); } }
                 Text {
-                    text: @tr("↓ places a marker and moves to the next line · ↑ removes the previous marker · ← → ±3 s · Space: play/pause");
+                    text: @tr("↓ places a marker and moves to the next line · ↑ removes the previous marker · ← → ±3 s · Space: play/pause")
+                        + "\n" + @tr("Of the block tags, only #INSTRUMENTAL takes a marker.");
                     color: Palette.foreground.with-alpha(0.6);
                     font-size: 12px;
                     wrap: word-wrap;
@@ -195,7 +197,19 @@ export component LyricsSyncEditor inherits Rectangle {
                                     font-weight: 600;
                                     vertical-alignment: center;
                                 }
-                                Text {
+                                if row.tag != "" : HorizontalLayout {
+                                    alignment: start;
+                                    horizontal-stretch: 1;
+                                    VerticalLayout {
+                                        alignment: center;
+                                        TagPill {
+                                            text: row.tag;
+                                            ink: Palette.foreground;
+                                            opacity: row.syncable ? 1 : 0.6;
+                                        }
+                                    }
+                                }
+                                if row.tag == "" : Text {
                                     text: row.blank ? "·" : row.text;
                                     overflow: elide;
                                     vertical-alignment: center;

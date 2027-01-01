@@ -92,6 +92,8 @@ pub(super) fn wire_window(win: &AppWindow, app: &Rc<RefCell<App>>) {
 /// Actions des paroles d'une fenêtre (principale ou détachée).
 pub(super) fn wire_lyrics(s: &LyricsState<'_>, app: &Rc<RefCell<App>>) {
     hook!(s, app, on_line_clicked, [i] => lyr_line_clicked);
+    hook!(s, app, on_step_line, [d] => lyr_step_line);
+    hook!(s, app, on_insert_tag, [tag] => lyr_insert_tag);
     hook!(s, app, on_edit, [] => lyr_edit);
     hook!(s, app, on_edit_cancel, [] => lyr_edit_cancel);
     hook!(s, app, on_to_sync, [t] => lyr_to_sync);

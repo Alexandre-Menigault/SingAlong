@@ -1,6 +1,6 @@
 //! Session de synchronisation (tap-sync), indépendante de l'interface et donc testable.
 
-use singalong_core::lyrics::{LyricLine, Lyrics};
+use singalong_core::lyrics::{self, LyricLine, Lyrics};
 
 /// Une ligne en cours de synchronisation.
 #[derive(Clone, Debug, PartialEq)]
@@ -12,6 +12,11 @@ pub(super) struct EditLine {
 impl EditLine {
     pub(super) fn blank(&self) -> bool {
         self.text.trim().is_empty()
+    }
+
+    /// Ligne sans repère à poser : vide, ou tag de bloc autre que `#INSTRUMENTAL`.
+    pub(super) fn skipped(&self) -> bool {
+        self.blank() || !lyrics::syncable(&self.text)
     }
 }
 
@@ -41,23 +46,41 @@ impl SyncSession {
         SyncSession { lines, cursor: 0 }
     }
 
-    /// Remplace le texte ; une ligne inchangée à la même place garde son repère.
-    /// `false` (rien n'est modifié) si le texte est vide.
+    /// Remplace le texte ; les lignes inchangées gardent leur repère, même déplacées par un ajout
+    /// ou un retrait (plus longue sous-suite commune).
+    /// `false` (rien n'est modifié) s'il n'y a aucune ligne à synchroniser.
     pub(super) fn set_text(&mut self, text: &str) -> bool {
-        let new: Vec<&str> = text.lines().map(str::trim_end).collect();
-        if new.iter().all(|l| l.trim().is_empty()) {
+        let mut new: Vec<EditLine> =
+            text.lines().map(|l| EditLine { text: l.trim_end().to_owned(), time: None }).collect();
+        if new.iter().all(EditLine::skipped) {
             return false;
         }
         let old = std::mem::take(&mut self.lines);
-        self.lines = new
-            .iter()
-            .enumerate()
-            .map(|(i, l)| EditLine {
-                text: (*l).to_owned(),
-                time: old.get(i).filter(|o| o.text == *l).and_then(|o| o.time),
-            })
-            .collect();
-        self.cursor = self.lines.iter().position(|l| !l.blank() && l.time.is_none()).unwrap_or(self.lines.len());
+        // common[i][j] : longueur commune entre old[i..] et new[j..].
+        let mut common = vec![vec![0usize; new.len() + 1]; old.len() + 1];
+        for i in (0..old.len()).rev() {
+            for j in (0..new.len()).rev() {
+                common[i][j] = if old[i].text == new[j].text {
+                    common[i + 1][j + 1] + 1
+                } else {
+                    common[i + 1][j].max(common[i][j + 1])
+                };
+            }
+        }
+        let (mut i, mut j) = (0, 0);
+        while i < old.len() && j < new.len() {
+            if old[i].text == new[j].text {
+                new[j].time = old[i].time;
+                i += 1;
+                j += 1;
+            } else if common[i + 1][j] >= common[i][j + 1] {
+                i += 1;
+            } else {
+                j += 1;
+            }
+        }
+        self.cursor = new.iter().position(|l| !l.skipped() && l.time.is_none()).unwrap_or(new.len());
+        self.lines = new;
         true
     }
 
@@ -67,12 +90,12 @@ impl SyncSession {
 
     /// (lignes repérées, lignes à repérer).
     pub(super) fn progress(&self) -> (usize, usize) {
-        let filled = self.lines.iter().filter(|l| !l.blank());
+        let filled = self.lines.iter().filter(|l| !l.skipped());
         (filled.clone().filter(|l| l.time.is_some()).count(), filled.count())
     }
 
-    fn skip_blanks(&self, mut i: usize) -> usize {
-        while i < self.lines.len() && self.lines[i].blank() {
+    fn next_syncable(&self, mut i: usize) -> usize {
+        while i < self.lines.len() && self.lines[i].skipped() {
             i += 1;
         }
         i
@@ -81,20 +104,20 @@ impl SyncSession {
     /// Pose un repère sur la ligne courante puis passe à la suivante. `offset_ms` compense le temps
     /// de réaction ; un repère ne passe jamais avant le précédent.
     pub(super) fn tap(&mut self, pos_ms: u64, offset_ms: i32) {
-        let i = self.skip_blanks(self.cursor);
+        let i = self.next_syncable(self.cursor);
         if i >= self.lines.len() {
             return;
         }
         let floor = self.lines[..i].iter().rev().find_map(|l| l.time).unwrap_or(0);
         self.lines[i].time = Some(pos_ms.saturating_add_signed(offset_ms.into()).max(floor));
-        self.cursor = self.skip_blanks(i + 1);
+        self.cursor = self.next_syncable(i + 1);
     }
 
     /// Retire le repère de la ligne précédente et y revient. Retourne l'instant où reprendre la
     /// lecture (dernier repère restant, sinon le début), ou `None` s'il n'y a pas de ligne avant.
     pub(super) fn untap(&mut self) -> Option<u64> {
         let end = self.cursor.min(self.lines.len());
-        let prev = (0..end).rev().find(|&i| !self.lines[i].blank())?;
+        let prev = (0..end).rev().find(|&i| !self.lines[i].skipped())?;
         self.lines[prev].time = None;
         self.cursor = prev;
         Some(self.lines[..prev].iter().rev().find_map(|l| l.time).unwrap_or(0))
@@ -110,19 +133,27 @@ impl SyncSession {
 
     pub(super) fn clear_marks(&mut self) {
         self.lines.iter_mut().for_each(|l| l.time = None);
-        self.cursor = self.skip_blanks(0);
+        self.cursor = self.next_syncable(0);
     }
 
-    /// Lignes prêtes à écrire : toutes repérées, dans l'ordre.
+    /// Lignes prêtes à écrire : toutes les lignes à synchroniser repérées, dans l'ordre. Les tags
+    /// sans repère sont conservés à leur place.
     pub(super) fn finish(&self) -> Result<Vec<LyricLine>, SyncError> {
         let lines: Vec<&EditLine> = self.lines.iter().filter(|l| !l.blank()).collect();
-        if let Some(n) = lines.iter().position(|l| l.time.is_none()) {
+        if let Some(n) = lines.iter().position(|l| !l.skipped() && l.time.is_none()) {
             return Err(SyncError::Unmarked(n + 1));
         }
-        if let Some(n) = lines.windows(2).position(|w| w[1].time < w[0].time) {
-            return Err(SyncError::OutOfOrder(n + 2));
+        let mut last = None;
+        for (n, line) in lines.iter().enumerate().filter(|(_, l)| !l.skipped()) {
+            if line.time < last {
+                return Err(SyncError::OutOfOrder(n + 1));
+            }
+            last = line.time;
         }
-        Ok(lines.iter().map(|l| LyricLine { time_ms: l.time, text: l.text.trim().to_owned() }).collect())
+        Ok(lines
+            .iter()
+            .map(|l| LyricLine { time_ms: l.time.filter(|_| !l.skipped()), text: l.text.trim().to_owned() })
+            .collect())
     }
 }
 
@@ -194,5 +225,29 @@ mod tests {
         assert_eq!(s.finish().map(|l| l.len()), Ok(2));
         s.lines[2].time = Some(1);
         assert_eq!(s.finish().map(|_| ()), Err(SyncError::OutOfOrder(2)));
+    }
+
+    #[test]
+    fn only_the_instrumental_tag_is_synchronised() {
+        let mut s = session("#CHORUS\na\n#INSTRUMENTAL\n#OUTRO\nb");
+        assert_eq!(s.progress(), (0, 3));
+        s.tap(1000, 0);
+        s.tap(2000, 0);
+        s.tap(3000, 0);
+        assert_eq!(times(&s), [None, Some(1000), Some(2000), None, Some(3000)]);
+        assert_eq!(s.untap(), Some(2000));
+        s.tap(3000, 0);
+        assert_eq!(s.finish().map(|l| l.len()), Ok(5));
+        assert!(!SyncSession::default().set_text("#CHORUS\n#OUTRO"));
+    }
+
+    #[test]
+    fn inserting_a_tag_keeps_the_markers() {
+        let mut s = session("a\nb");
+        s.tap(1000, 0);
+        s.tap(2000, 0);
+        assert!(s.set_text("#VERSE\na\n#CHORUS\nb"));
+        assert_eq!(times(&s), [None, Some(1000), None, Some(2000)]);
+        assert_eq!(s.cursor, 4);
     }
 }

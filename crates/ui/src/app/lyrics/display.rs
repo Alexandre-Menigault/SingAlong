@@ -8,9 +8,11 @@ use std::time::Duration;
 use singalong_core::i18n::tr;
 use singalong_core::i18n::trf;
 use singalong_core::lyrics;
+use singalong_core::lyrics::BlockTag;
 use singalong_core::lyrics::Lyrics;
 use slint::ComponentHandle;
 use slint::Image;
+use slint::SharedString;
 
 use crate::app::format::fmt_secs;
 use crate::app::types::View;
@@ -18,8 +20,32 @@ use crate::app::with_app;
 use crate::app::App;
 use crate::{LyricRow, LyricsState};
 
+/// Libellé affiché à la place du tag brut.
+pub(super) fn tag_label(tag: BlockTag) -> SharedString {
+    match tag {
+        BlockTag::Intro => tr("Intro"),
+        BlockTag::Verse => tr("Verse"),
+        BlockTag::PreChorus => tr("Pre-chorus"),
+        BlockTag::Chorus => tr("Chorus"),
+        BlockTag::Hook => tr("Hook"),
+        BlockTag::Bridge => tr("Bridge"),
+        BlockTag::Instrumental => tr("Instrumental"),
+        BlockTag::Outro => tr("Outro"),
+    }
+    .to_uppercase()
+    .into()
+}
+
 fn rows_for(lyrics: &Lyrics) -> Vec<LyricRow> {
-    lyrics.lines.iter().map(|l| LyricRow { text: l.text.as_str().into() }).collect()
+    lyrics
+        .lines
+        .iter()
+        .map(|l| LyricRow {
+            text: l.text.as_str().into(),
+            tag: l.tag().map(tag_label).unwrap_or_default(),
+            timed: l.time_ms.is_some(),
+        })
+        .collect()
 }
 
 fn set_backdrop(s: &LyricsState<'_>, backdrop: Option<&(Image, bool)>) {
@@ -143,6 +169,7 @@ impl App {
     pub(in crate::app) fn lyr_rename(&mut self, artist: &str, album: &str) {
         self.lyr.artist = artist.to_owned();
         self.lyr.album = album.to_owned();
+        self.lyr.rows.set_vec(rows_for(&self.lyr.lyrics)); // libellés des tags
         self.lyr_apply(|s| {
             s.set_artist(artist.into());
             s.set_album(album.into());
@@ -178,6 +205,21 @@ impl App {
     pub(in crate::app) fn lyr_line_clicked(&mut self, i: i32) {
         if let Some(Some(t)) = self.lyr.lyrics.lines.get(i as usize).map(|l| l.time_ms) {
             self.seek_to_ms(t);
+        }
+    }
+
+    /// ↑ ↓ : va à la ligne repérée précédente ou suivante, en sautant les tags sans repère.
+    pub(in crate::app) fn lyr_step_line(&mut self, direction: i32) {
+        let current = self.lyr.last_current;
+        let mut timed = self.lyr.lyrics.lines.iter().enumerate().filter_map(|(i, l)| Some((i as i32, l.time_ms?)));
+        let target = if direction > 0 {
+            timed.find(|(i, _)| *i > current)
+        } else {
+            let first = timed.clone().next();
+            timed.take_while(|(i, _)| *i < current).last().or(first)
+        };
+        if let Some((_, time)) = target {
+            self.seek_to_ms(time);
         }
     }
 

@@ -3,6 +3,8 @@ import { Palette } from "std-widgets.slint";
 // Ligne de paroles affichée : `start` / `units` en « unités de ligne » (une ligne longue en vaut 2 ou 3).
 export struct LyricRow {
     text: string,
+    tag: string,       // libellé du tag de bloc, vide pour une ligne de paroles
+    timed: bool,
 }
 
 // Ligne en cours de synchronisation.
@@ -11,6 +13,8 @@ export struct EditRow {
     time-text: string,
     marked: bool,
     blank: bool,
+    tag: string,
+    syncable: bool,
 }
 
 // État des paroles. Chaque fenêtre (principale, flottante) a sa propre instance : le code Rust
@@ -80,6 +84,8 @@ export global LyricsState {
     in property <string> duration-text: "0:00";
 
     callback line-clicked(int);
+    callback step-line(int);                   // ↑ ↓ : ligne repérée précédente / suivante
+    callback insert-tag(string);               // édition : tag au-dessus de la ligne du curseur
     callback edit();
     callback edit-cancel();
     callback to-sync(string);
