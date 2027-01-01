@@ -83,7 +83,7 @@ impl App {
                 self.mpris_send(mpris::Update::Position(0));
                 let rem = format!("-{}", fmt_secs(dur_ms / 1000));
                 self.with_state(|s| s.set_remaining_text(rem.as_str().into()));
-                self.covers.request(CoverJob { kind: CoverKind::NowPlaying, tracks: vec![item.path.clone()] });
+                self.request_now_playing_cover();
                 let path = item.path;
                 thread::spawn(move || {
                     let details = tags::read_details(&path).ok();
@@ -139,6 +139,13 @@ impl App {
         let rows = details.as_ref().map(|d| details_rows(d, &path)).unwrap_or_default();
         self.details_model.set_vec(rows);
         self.np_details = details.map(|d| (path, d));
+    }
+
+    /// Demande la pochette de la piste en cours, s'il y en a une.
+    pub(super) fn request_now_playing_cover(&self) {
+        if let Some(path) = &self.playing_path {
+            self.covers.request(CoverJob { kind: CoverKind::NowPlaying, tracks: vec![path.clone()] });
+        }
     }
 
     fn refresh_playing_flags(&self) {

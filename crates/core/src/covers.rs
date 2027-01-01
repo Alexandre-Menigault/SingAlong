@@ -137,7 +137,8 @@ impl Thumb {
 
 pub struct CoverCache {
     dir: Option<PathBuf>,
-    /// dossier -> image trouvée (ou absence), pour ne lister chaque dossier qu'une fois.
+    /// dossier -> image trouvée (ou absence), pour ne lister chaque dossier qu'une fois
+    /// (vidé par [`CoverCache::forget_folders`]).
     folders: Mutex<HashMap<PathBuf, Option<PathBuf>>>,
 }
 
@@ -157,12 +158,21 @@ impl CoverCache {
         Self { dir, folders: Mutex::new(HashMap::new()) }
     }
 
+    /// Oublie les images trouvées (ou absentes) : à appeler quand des fichiers ont pu changer.
+    pub fn forget_folders(&self) {
+        if let Ok(mut map) = self.folders.lock() {
+            map.clear();
+        }
+    }
+
     /// Écrit la miniature de la piste `key` dans le dossier d'art (`~/.cache/singalong/art`) et
     /// retourne son chemin. Les plus anciens fichiers sont supprimés au-delà de 40.
     pub fn export_art(&self, key: &Path, thumb: &Thumb) -> Option<PathBuf> {
         let dir = self.dir.as_ref()?.parent()?.join("art");
         let mut h = DefaultHasher::new();
         key.hash(&mut h);
+        // Le contenu compte aussi : une pochette remplacée change de fichier, donc d'URL.
+        thumb.rgba.hash(&mut h);
         let file = dir.join(format!("{:016x}.png", h.finish()));
         if !file.exists() && !thumb.write_png(&file) {
             return None;
@@ -302,6 +312,44 @@ mod tests {
         assert!((lum(yellow.base) - BASE_LUMINANCE).abs() < 0.01);
         assert!((lum(yellow.text) - TEXT_LUMINANCE).abs() < 0.01);
         assert_eq!(image(&[([20, 20, 20], 50), ([240, 240, 240], 50)]).accent(), None);
+    }
+
+    #[test]
+    fn folder_changes_are_seen_once_forgotten() {
+        let dir = tempfile::tempdir().unwrap();
+        let tracks = vec![dir.path().join("01.flac")];
+        let cache = CoverCache::with_dir(None);
+        assert!(cache.folder_cover(dir.path()).is_none());
+
+        // Ajout après une première recherche infructueuse.
+        let added = dir.path().join("folder.png");
+        write_png(&added, 40, 40);
+        assert!(cache.folder_cover(dir.path()).is_none(), "résultat mémorisé");
+        cache.forget_folders();
+        assert_eq!(cache.folder_cover(dir.path()), Some(added.clone()));
+        assert!(cache.album_thumb(&tracks, 256).is_some());
+
+        // Renommage, puis suppression.
+        let renamed = dir.path().join("cover.png");
+        fs::rename(&added, &renamed).unwrap();
+        cache.forget_folders();
+        assert_eq!(cache.folder_cover(dir.path()), Some(renamed.clone()));
+        fs::remove_file(&renamed).unwrap();
+        cache.forget_folders();
+        assert!(cache.folder_cover(dir.path()).is_none());
+    }
+
+    #[test]
+    fn exported_art_changes_with_the_cover() {
+        let dir = tempfile::tempdir().unwrap();
+        let cache = CoverCache::with_dir(Some(dir.path().join("covers")));
+        let solid = |v: u8| Thumb { width: 2, height: 2, rgba: [v, v, v, 255].repeat(4) };
+        let track = dir.path().join("01.flac");
+        let first = cache.export_art(&track, &solid(10)).unwrap();
+        assert_eq!(cache.export_art(&track, &solid(10)), Some(first.clone()));
+        let second = cache.export_art(&track, &solid(200)).unwrap();
+        assert_ne!(first, second);
+        assert!(second.is_file());
     }
 
     #[test]

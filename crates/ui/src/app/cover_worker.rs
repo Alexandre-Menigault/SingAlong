@@ -32,8 +32,15 @@ pub(super) struct CoverJob {
     pub(super) tracks: Vec<PathBuf>,
 }
 
+/// Messages du thread des pochettes, traités dans l'ordre d'envoi.
+enum Message {
+    Load(CoverJob),
+    /// Des fichiers ont pu changer : les dossiers seront relus.
+    ForgetFolders,
+}
+
 pub(super) struct CoverWorker {
-    tx: Sender<CoverJob>,
+    tx: Sender<Message>,
     pub(super) latest_grid: Arc<AtomicU64>,
     pub(super) latest_header: Arc<AtomicU64>,
 }
@@ -41,11 +48,16 @@ pub(super) struct CoverWorker {
 impl CoverWorker {
     pub(super) fn request(&self, job: CoverJob) {
         // Le thread ne s'arrête qu'avec l'application : un échec d'envoi est sans conséquence.
-        let _ = self.tx.send(job);
+        let _ = self.tx.send(Message::Load(job));
+    }
+
+    /// Les demandes suivantes reliront les images des dossiers.
+    pub(super) fn forget_folders(&self) {
+        let _ = self.tx.send(Message::ForgetFolders);
     }
 
     pub(super) fn spawn() -> Self {
-        let (tx, rx) = mpsc::channel::<CoverJob>();
+        let (tx, rx) = mpsc::channel::<Message>();
         let latest_grid = Arc::new(AtomicU64::new(0));
         let latest_header = Arc::new(AtomicU64::new(0));
         let (lg, lh) = (latest_grid.clone(), latest_header.clone());
@@ -53,7 +65,14 @@ impl CoverWorker {
             .name("covers".into())
             .spawn(move || {
                 let cache = CoverCache::new();
-                for job in rx {
+                for message in rx {
+                    let job = match message {
+                        Message::Load(job) => job,
+                        Message::ForgetFolders => {
+                            cache.forget_folders();
+                            continue;
+                        }
+                    };
                     // Les demandes d'une vue déjà quittée sont ignorées.
                     let stale = match job.kind {
                         CoverKind::Grid { gen, .. } => gen < lg.load(Ordering::Relaxed),

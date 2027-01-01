@@ -141,7 +141,10 @@ impl App {
             Ok(_) => {}
             Err(e) => self.status(trf("Scan failed: {e}", &[("e", &e)])),
         }
+        // Des images ont pu être ajoutées, renommées ou retirées : surveillance ou rescan.
+        self.covers.forget_folders();
         self.refresh_all(false);
+        self.request_now_playing_cover();
         let pending = std::mem::take(&mut self.pending_scan);
         self.start_scan(pending.into_iter().collect());
     }
