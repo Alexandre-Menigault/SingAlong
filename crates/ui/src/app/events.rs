@@ -132,7 +132,7 @@ impl App {
         }
     }
 
-    fn apply_details(&mut self, path: PathBuf, details: Option<TrackDetails>) {
+    pub(super) fn apply_details(&mut self, path: PathBuf, details: Option<TrackDetails>) {
         if self.playing_path.as_deref() != Some(path.as_path()) {
             return;
         }

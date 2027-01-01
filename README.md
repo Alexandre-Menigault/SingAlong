@@ -22,7 +22,8 @@ Library cached in SQLite, gapless playback, playlists, synchronised lyrics (view
 - **Queue and selection**: select several tracks (Ctrl/Shift + click, Shift + ↑↓, Ctrl + A), then right-click to add them to the queue or to a playlist.
 - **Favorites and history**: mark tracks with the heart (or `F`); sidebar lists for favorites, most played and recently played. A track counts as played once half of it (or 4 minutes) has been heard. Both are tied to the file path: a moved or renamed file loses them.
 - **Folder watching**: source folders are watched while the app runs; added, changed or removed files are picked up a couple of seconds after the activity stops.
-- **Volume normalization**: optional, per track or per album, from the ReplayGain tags already in your files (limited by the stored peak to avoid clipping). Nothing is computed or written; files without tags play unchanged.
+- **Volume normalization**: optional, per track or per album, from the ReplayGain tags already in your files (limited by the stored peak to avoid clipping). Files without tags play unchanged.
+- **ReplayGain analysis**: from the settings (or `singalong-cli replaygain`), measures the tracks whose tags are missing or empty (ReplayGain 2.0, EBU R128, -18 LUFS, album gain included) and writes only the missing values into the files. Runs only when you ask, and can be stopped.
 - **Colours from the cover**: the accent colour follows the artwork of the playing track; without a cover (or with a black-and-white one) it stays purple.
 - **Mini player**: `Ctrl+M` swaps the window for a small player (`Esc` to come back). It asks to stay on top, which some Wayland compositors ignore.
 - **Single instance**: launching SingAlong again brings the running window forward.

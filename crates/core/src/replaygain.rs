@@ -1,5 +1,5 @@
-//! ReplayGain : égalise le volume perçu à partir des valeurs déjà présentes dans les tags.
-//! Rien n'est calculé ni écrit ; un fichier sans tag est joué tel quel.
+//! ReplayGain : égalise le volume perçu à partir des valeurs présentes dans les tags.
+//! La lecture ne calcule rien ; `replaygain_scan` complète les tags manquants à la demande.
 
 use std::path::Path;
 

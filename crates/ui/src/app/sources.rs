@@ -166,7 +166,7 @@ impl App {
         };
     }
 
-    fn source_dirs(&self) -> Vec<PathBuf> {
+    pub(super) fn source_dirs(&self) -> Vec<PathBuf> {
         if self.prefs.library_dirs.is_empty() {
             self.lib.track_roots().unwrap_or_default()
         } else {

@@ -81,4 +81,5 @@ pub(super) enum Dialog {
     ChoosePlaylist(Vec<PathBuf>),
     AddSource,
     RemoveSource(usize),
+    AnalyzeReplayGain,
 }

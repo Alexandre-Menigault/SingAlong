@@ -34,6 +34,7 @@ fn run() -> Res<()> {
         Cmd::Tracks { sort } => library::tracks(db, sort.into()),
         Cmd::Search { query, sort } => library::search(db, &query, sort.into()),
         Cmd::Check => library::check(db),
+        Cmd::Replaygain => library::replaygain(db),
         Cmd::Prefs => {
             println!("{:#?}", Preferences::load());
             Ok(())

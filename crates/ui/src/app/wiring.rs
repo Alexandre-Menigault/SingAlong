@@ -86,6 +86,7 @@ pub(super) fn wire_window(win: &AppWindow, app: &Rc<RefCell<App>>) {
     hook!(s, app, on_dialog_cancelled, [] => dialog_cancelled);
     hook!(s, app, on_language_selected, [s] => language_selected);
     hook!(s, app, on_replay_gain_selected, [s] => replay_gain_selected);
+    hook!(s, app, on_analyze_replay_gain, [] => analyze_replay_gain);
     hook!(s, app, on_toggle_right_panel, [] => toggle_right_panel);
 }
 

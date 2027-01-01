@@ -19,7 +19,7 @@ publication).
 | Traduction | chaînes sources en anglais, catalogue français `.po` |
 | Bureau | MPRIS, instance unique, icône, AppImage et binaire via GitHub Actions |
 | Apparence | accent violet `#6a32d1`, remplacé par une couleur de la pochette quand elle en fournit une |
-| ReplayGain | lu dans les tags, désactivé par défaut, avec limitation des crêtes |
+| ReplayGain | lu dans les tags, désactivé par défaut, avec limitation des crêtes ; analyse à la demande qui écrit les seules valeurs absentes ou vides dans les fichiers |
 | LRCLIB | recherche et publication à la demande de l'utilisateur |
 | Qualité | `unsafe_code` interdit, Clippy sans avertissement, Rust ≥ 1.92 |
 
@@ -58,6 +58,7 @@ crates/core   logique sans interface
   library/        SQLite, scan, écoutes, index des paroles, migrations
   covers.rs       pochettes et accent   lyrics.rs     LRC
   lrclib.rs       recherche/publication replaygain.rs, watch.rs, prefs.rs, session.rs
+  replaygain_scan analyse EBU R128 et écriture des tags (type natif de chaque format, copie puis renommage)
 crates/ui
   src/app/        logique de l'interface (lyrics/ : fenêtre, éditeur, en ligne, publication)
   ui/             fichiers .slint (widgets/, panels/, views/, windows/)

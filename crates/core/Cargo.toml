@@ -8,6 +8,7 @@ description = "Cœur du lecteur audio : tags, bibliothèque (cache SQLite), mote
 
 [dependencies]
 lofty = "0.22"
+ebur128 = "0.1"
 rusqlite = { version = "0.32", features = ["bundled", "functions", "collation"] }
 rodio = { version = "0.21", default-features = false, features = ["playback", "symphonia-all"] }
 walkdir = "2"

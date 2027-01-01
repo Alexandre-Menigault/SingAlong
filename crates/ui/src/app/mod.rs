@@ -15,6 +15,7 @@ mod navigation;
 mod playback;
 mod playlists;
 mod queue_panel;
+mod replaygain;
 mod resume;
 mod rows;
 mod selection;
@@ -116,6 +117,8 @@ pub struct App {
     /// Dossiers à rescanner dès que le scan en cours sera fini.
     pending_scan: BTreeSet<PathBuf>,
     watcher: Option<FolderWatcher>,
+    /// Analyse ReplayGain en cours.
+    analysis: Option<replaygain::Analysis>,
     /// Couleurs tirées de la pochette en cours.
     accent: Option<Accent>,
     mini: Option<MiniWindow>,
@@ -212,6 +215,7 @@ pub fn run(
         scanning: false,
         pending_scan: BTreeSet::new(),
         watcher: None,
+        analysis: None,
         accent: None,
         mini: None,
         favorites,
@@ -360,6 +364,7 @@ impl App {
     fn shutdown(&mut self) {
         self.save_prefs();
         self.save_position();
+        self.stop_analysis();
         self.player = None; // arrête proprement le thread audio
     }
 }

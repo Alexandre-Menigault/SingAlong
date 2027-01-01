@@ -1,10 +1,11 @@
 //! Commandes de bibliothèque : scan, dossiers, listes, recherche.
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 use singalong_core::library::{album_label, artist_label, SortKey};
 use singalong_core::prefs::Preferences;
-use singalong_core::{tags, Error};
+use singalong_core::{replaygain_scan, tags, Error};
 
 use crate::args::DirsCmd;
 use crate::util::{absolute, default_scan_dirs, open_lib, print_track};
@@ -35,6 +36,25 @@ pub(crate) fn scan(db: Option<&Path>, dirs: Vec<PathBuf>) -> Res<()> {
     }
     prefs.save()?;
     println!("Total en cache : {} pistes", lib.track_count()?);
+
+    Ok(())
+}
+
+pub(crate) fn replaygain(db: Option<&Path>) -> Res<()> {
+    let tracks = open_lib(db)?.all_tracks(SortKey::Album)?;
+    let report = replaygain_scan::analyze(&tracks, &AtomicBool::new(false), &|done, total| {
+        eprint!("\r{done}/{total}");
+    });
+    eprintln!();
+    for (p, e) in &report.errors {
+        eprintln!("  ! {} : {e}", p.display());
+    }
+    println!(
+        "{} fichier(s) mis à jour, {} non mesurable(s), {} erreur(s)",
+        report.updated,
+        report.unmeasurable,
+        report.errors.len()
+    );
 
     Ok(())
 }

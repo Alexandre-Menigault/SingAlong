@@ -704,3 +704,42 @@ msgstr "Parmi les tags de blocs, seul #INSTRUMENTAL reçoit un repère."
 
 msgid "A tag is inserted on its own line, above the line holding the cursor."
 msgstr "Le tag est inséré sur sa propre ligne, au-dessus de celle du curseur."
+
+msgid "Analysis measures the tracks whose ReplayGain tags are missing or empty, and writes the values into the files. Existing values are kept."
+msgstr "L’analyse mesure les pistes dont les tags ReplayGain sont absents ou vides, et écrit les valeurs dans les fichiers. Les valeurs existantes sont conservées."
+
+msgid "Analyze the library"
+msgstr "Analyser la bibliothèque"
+
+msgid "Stop the analysis"
+msgstr "Arrêter l’analyse"
+
+msgid "Analyze the library?"
+msgstr "Analyser la bibliothèque ?"
+
+msgid "Missing ReplayGain tags will be written into your audio files. This can take a long time on a large library."
+msgstr "Les tags ReplayGain manquants seront écrits dans tes fichiers audio. Cela peut être long sur une grande bibliothèque."
+
+msgid "Analyze"
+msgstr "Analyser"
+
+msgid "Checking tags…"
+msgstr "Lecture des tags…"
+
+msgid "Stopping…"
+msgstr "Arrêt…"
+
+msgid "Analyzing… {done}/{total}"
+msgstr "Analyse… {done}/{total}"
+
+msgid "Analysis finished: {updated} file(s) updated, {silent} not measurable, {errors} error(s)"
+msgstr "Analyse terminée : {updated} fichier(s) mis à jour, {silent} non mesurable(s), {errors} erreur(s)"
+
+msgid "Analysis stopped: {updated} file(s) updated"
+msgstr "Analyse arrêtée : {updated} fichier(s) mis à jour"
+
+msgid "Analysis failed: {e}"
+msgstr "Échec de l’analyse : {e}"
+
+msgid "this file format cannot store ReplayGain values"
+msgstr "ce format de fichier ne permet pas d’enregistrer le ReplayGain"

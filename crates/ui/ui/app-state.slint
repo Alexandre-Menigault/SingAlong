@@ -12,6 +12,8 @@ export global AppState {
     in property <bool> settings-selected;
     in property <string> language: "auto";            // "auto" | "en" | "fr"
     in property <string> replay-gain: "off";           // "off" | "track" | "album"
+    in property <bool> analyzing;                    // analyse ReplayGain en cours
+    in property <string> analysis-progress;
     in property <string> system-language;             // nom de la langue détectée (pour « Automatique »)
     in-out property <string> search-text;
     in-out property <bool> help-open;          // liste des raccourcis
@@ -91,6 +93,7 @@ export global AppState {
     callback open-settings();
     callback language-selected(string);
     callback replay-gain-selected(string);
+    callback analyze-replay-gain();           // lance, ou arrête si elle est en cours
     callback open-mini();
     callback open-lyrics();
     callback play-row(int);

@@ -1,7 +1,8 @@
 import { KeyNav } from "../keynav.slint";
-import { Palette } from "std-widgets.slint";
+import { Palette, ScrollView } from "std-widgets.slint";
 import { AppState } from "../app-state.slint";
 import { OptionRow } from "../widgets/option-row.slint";
+import { AppButton } from "../widgets/app-button.slint";
 
 // Paramètres de l'application (langue, normalisation du volume).
 export component SettingsView inherits Rectangle {
@@ -11,68 +12,90 @@ export component SettingsView inherits Rectangle {
             first-option.focus-row();
         }
     }
-    VerticalLayout {
-        spacing: 6px;
-        alignment: start;
+    // Défile quand la fenêtre est trop basse pour tout montrer.
+    ScrollView {
+        VerticalLayout {
+            spacing: 6px;
+            alignment: start;
 
-        Text {
-            text: @tr("Language");
-            font-size: 16px;
-            font-weight: 600;
-            color: Palette.foreground;
-        }
-        Text {
-            text: @tr("Interface language. The choice is saved in the preferences file.");
-            color: Palette.foreground.with-alpha(0.65);
-            wrap: word-wrap;
-        }
-        Rectangle { height: 6px; }
-        first-option := OptionRow {
-            text: @tr("Automatic");
-            detail: AppState.system-language;
-            selected: AppState.language == "auto";
-            clicked => { AppState.language-selected("auto"); }
-        }
-        OptionRow {
-            text: "English";
-            selected: AppState.language == "en";
-            clicked => { AppState.language-selected("en"); }
-        }
-        OptionRow {
-            text: "Français";
-            selected: AppState.language == "fr";
-            clicked => { AppState.language-selected("fr"); }
-        }
+            Text {
+                text: @tr("Language");
+                font-size: 16px;
+                font-weight: 600;
+                color: Palette.foreground;
+            }
+            Text {
+                text: @tr("Interface language. The choice is saved in the preferences file.");
+                color: Palette.foreground.with-alpha(0.65);
+                wrap: word-wrap;
+            }
+            Rectangle { height: 6px; }
+            first-option := OptionRow {
+                text: @tr("Automatic");
+                detail: AppState.system-language;
+                selected: AppState.language == "auto";
+                clicked => { AppState.language-selected("auto"); }
+            }
+            OptionRow {
+                text: "English";
+                selected: AppState.language == "en";
+                clicked => { AppState.language-selected("en"); }
+            }
+            OptionRow {
+                text: "Français";
+                selected: AppState.language == "fr";
+                clicked => { AppState.language-selected("fr"); }
+            }
 
-        Rectangle { height: 18px; }
-        Text {
-            text: @tr("Volume normalization (ReplayGain)");
-            font-size: 16px;
-            font-weight: 600;
-            color: Palette.foreground;
-        }
-        Text {
-            text: @tr("Uses the ReplayGain tags of your files. Files without these tags play unchanged.");
-            color: Palette.foreground.with-alpha(0.65);
-            wrap: word-wrap;
-        }
-        Rectangle { height: 6px; }
-        OptionRow {
-            text: @tr("Disabled");
-            selected: AppState.replay-gain == "off";
-            clicked => { AppState.replay-gain-selected("off"); }
-        }
-        OptionRow {
-            text: @tr("Per track");
-            detail: @tr("every track at the same level");
-            selected: AppState.replay-gain == "track";
-            clicked => { AppState.replay-gain-selected("track"); }
-        }
-        OptionRow {
-            text: @tr("Per album");
-            detail: @tr("keeps the differences within an album");
-            selected: AppState.replay-gain == "album";
-            clicked => { AppState.replay-gain-selected("album"); }
+            Rectangle { height: 18px; }
+            Text {
+                text: @tr("Volume normalization (ReplayGain)");
+                font-size: 16px;
+                font-weight: 600;
+                color: Palette.foreground;
+            }
+            Text {
+                text: @tr("Uses the ReplayGain tags of your files. Files without these tags play unchanged.");
+                color: Palette.foreground.with-alpha(0.65);
+                wrap: word-wrap;
+            }
+            Rectangle { height: 6px; }
+            OptionRow {
+                text: @tr("Disabled");
+                selected: AppState.replay-gain == "off";
+                clicked => { AppState.replay-gain-selected("off"); }
+            }
+            OptionRow {
+                text: @tr("Per track");
+                detail: @tr("every track at the same level");
+                selected: AppState.replay-gain == "track";
+                clicked => { AppState.replay-gain-selected("track"); }
+            }
+            OptionRow {
+                text: @tr("Per album");
+                detail: @tr("keeps the differences within an album");
+                selected: AppState.replay-gain == "album";
+                clicked => { AppState.replay-gain-selected("album"); }
+            }
+            Rectangle { height: 10px; }
+            Text {
+                text: @tr("Analysis measures the tracks whose ReplayGain tags are missing or empty, and writes the values into the files. Existing values are kept.");
+                color: Palette.foreground.with-alpha(0.65);
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                AppButton {
+                    text: AppState.analyzing ? @tr("Stop the analysis") : @tr("Analyze the library");
+                    clicked => { AppState.analyze-replay-gain(); }
+                }
+                Text {
+                    text: AppState.analysis-progress;
+                    vertical-alignment: center;
+                    color: Palette.foreground.with-alpha(0.65);
+                }
+            }
         }
     }
 }

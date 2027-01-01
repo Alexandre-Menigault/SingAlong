@@ -80,6 +80,8 @@ pub(crate) enum Cmd {
     },
     /// Vérifie quelles pistes du cache sont indisponibles
     Check,
+    /// Calcule et écrit les tags ReplayGain absents ou vides de la bibliothèque
+    Replaygain,
     /// Joue des fichiers/dossiers, un résultat de recherche ou une playlist
     Play {
         paths: Vec<PathBuf>,

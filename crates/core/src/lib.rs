@@ -13,6 +13,7 @@ pub mod prefs;
 pub mod queue;
 pub mod rename;
 pub mod replaygain;
+pub mod replaygain_scan;
 pub mod session;
 pub mod tags;
 #[cfg(test)]

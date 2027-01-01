@@ -128,6 +128,10 @@ impl App {
                 self.hide_dialog();
                 self.refresh_all(false);
             }
+            Dialog::AnalyzeReplayGain => {
+                self.hide_dialog();
+                self.start_analysis();
+            }
             Dialog::ChoosePlaylist(_) | Dialog::None => self.hide_dialog(),
         }
     }
