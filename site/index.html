@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SingAlong: a Linux music player with synced lyrics</title>
+<meta name="description" content="A desktop audio player for Linux. Gapless playback, playlists, and lyrics you can read, synchronise and save into your own files.">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-album="tides">
+
+<header class="bar wrap">
+  <a class="brand" href="./"><img src="img/icon.svg" alt="" width="28" height="28">SingAlong</a>
+  <nav>
+    <a href="#lyrics">Lyrics</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/Alexandre-Menigault/SingAlong">Source code</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <h1>Your music,<br>with every word.</h1>
+    <p class="lead">SingAlong is a desktop player for Linux. It plays the library on your disk, follows the lyrics line by line, and lets you write and synchronise the ones that are missing.</p>
+    <p class="actions">
+      <a class="button" href="https://github.com/Alexandre-Menigault/SingAlong/releases/latest">Download for Linux</a>
+      <span class="note">x86_64, AppImage or plain binary. Free, MIT licence.</span>
+    </p>
+
+    <figure class="stage">
+      <img id="shot" src="img/tides.webp" width="1440" height="900" alt="SingAlong showing synchronised lyrics, coloured after the album cover">
+      <figcaption>
+        <span>The colours follow the cover of the playing track. Try another album:</span>
+        <span class="covers" role="group" aria-label="Album shown in the screenshot">
+          <button type="button" data-album="tides" aria-pressed="true"><img src="img/cover-tides.webp" alt="Lantern Tides" width="48" height="48"></button>
+          <button type="button" data-album="orchard" aria-pressed="false"><img src="img/cover-orchard.webp" alt="Windfall" width="48" height="48"></button>
+          <button type="button" data-album="allotment" aria-pressed="false"><img src="img/cover-allotment.webp" alt="Night Allotment" width="48" height="48"></button>
+        </span>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section id="lyrics" class="lyrics">
+    <div class="wrap split">
+      <div>
+        <h2>Synchronise a song with one key</h2>
+        <p>Paste the text, press play, and tap <kbd>↓</kbd> as each line is sung. The timing is saved as LRC inside the audio file, next to your other tags.</p>
+        <p>Already written by someone? <strong>Find online</strong> searches <a href="https://lrclib.net">LRCLIB</a>. Nothing is sent until you press Search, and only the title and artist you see in the form. You can also publish your own lyrics back.</p>
+      </div>
+      <div class="tap">
+        <ol id="lines">
+          <li>Paste the words, one line each</li>
+          <li>Press play and listen</li>
+          <li>Tap when a line begins</li>
+          <li>Step back if you were late</li>
+          <li>Save them into the file</li>
+        </ol>
+        <div class="tapbar">
+          <button type="button" id="tap">Mark line <kbd>↓</kbd></button>
+          <button type="button" id="undo">Undo <kbd>↑</kbd></button>
+          <output id="status" aria-live="polite">Try it: no line marked yet.</output>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap features">
+    <h2>A player for the files you own</h2>
+    <img src="img/library.webp" width="1440" height="900" loading="lazy" alt="SingAlong library view with an album's tracks and the play queue">
+    <dl>
+      <div><dt>Gapless playback</dt><dd>Albums run on without a break. Shuffle, repeat, and a queue you reorder by drag and drop.</dd></div>
+      <div><dt>A library that stays put</dt><dd>Artists, albums and tracks are cached. Source folders are watched while the app runs.</dd></div>
+      <div><dt>Search inside lyrics</dt><dd>Type a phrase you remember and see the line it comes from.</dd></div>
+      <div><dt>Playlists and favourites</dt><dd>Plus lists of what you played most and most recently.</dd></div>
+      <div><dt>Even volume</dt><dd>Uses ReplayGain tags, and can measure the tracks that have none when you ask.</dd></div>
+      <div><dt>At home on the desktop</dt><dd>Media keys, KDE taskbar controls through MPRIS, a mini player, English and French.</dd></div>
+      <div><dt>Keyboard all the way</dt><dd>Everything works without a mouse. Press <kbd>F1</kbd> in the app for the list.</dd></div>
+      <div><dt>Picks up where you left</dt><dd>The queue and position come back at the next launch, paused.</dd></div>
+    </dl>
+  </section>
+
+  <section id="install" class="wrap install">
+    <h2>Install</h2>
+    <div class="split">
+      <div>
+        <h3>AppImage</h3>
+        <p>Download it from the <a href="https://github.com/Alexandre-Menigault/SingAlong/releases/latest">latest release</a>, then:</p>
+        <pre><code>chmod +x SingAlong-*-x86_64.AppImage
+./SingAlong-*-x86_64.AppImage</code></pre>
+        <p>It needs FUSE 2, or run it with <code>--appimage-extract-and-run</code>.</p>
+      </div>
+      <div>
+        <h3>From source</h3>
+        <p>With Rust 1.92 or newer and the <a href="https://github.com/Alexandre-Menigault/SingAlong#install">build dependencies</a>:</p>
+        <pre><code>git clone https://github.com/Alexandre-Menigault/SingAlong
+cd SingAlong
+cargo run -p singalong-ui --release</code></pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>SingAlong is written in Rust with <a href="https://slint.dev">Slint</a>. The albums in the screenshots are made up.</p>
+  <p><a href="https://github.com/Alexandre-Menigault/SingAlong/issues">Report a problem</a></p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,87 @@
+/* Les couleurs reprennent celles de l'application : violet par défaut, puis celle de la pochette. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbfaff, #1c1c1c);
+  --panel: light-dark(#efecf6, #2c2c2c);
+  --ink: light-dark(#1b1724, #f4f2f8);
+  --muted: light-dark(#5b5568, #b3aebd);
+  --accent: #6a32d1;
+  --link: light-dark(var(--accent), color-mix(in srgb, var(--accent) 45%, white));
+}
+body[data-album="tides"] { --accent: #0d6a72; }
+body[data-album="orchard"] { --accent: #9c3e1c; }
+body[data-album="allotment"] { --accent: #8f1a4f; }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 1.0625rem/1.6 "Noto Sans", system-ui, sans-serif;
+}
+.wrap { width: min(70rem, 100% - 2.5rem); margin-inline: auto; }
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--link); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+h1, h2, h3 { line-height: 1.1; margin: 0 0 1rem; letter-spacing: -.025em; }
+h1 { font-size: clamp(2.75rem, 8vw, 5.5rem); font-weight: 800; }
+h2 { font-size: clamp(1.75rem, 4vw, 2.5rem); }
+h3 { font-size: 1.25rem; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; padding-block: 1.25rem; }
+.bar a { color: var(--ink); text-decoration: none; }
+.bar nav { display: flex; gap: 1.5rem; }
+.bar nav a:hover { text-decoration: underline; }
+.brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; }
+
+.hero { padding-block: 3.5rem 5rem; text-align: center; }
+.lead { max-width: 38rem; margin: 0 auto 2rem; color: var(--muted); font-size: 1.2rem; }
+.actions { display: grid; justify-items: center; gap: .6rem; margin: 0 0 3.5rem; }
+.button {
+  background: var(--accent); color: #fff; padding: .8rem 1.6rem; border-radius: .5rem;
+  font-weight: 700; text-decoration: none; transition: background-color .35s;
+}
+.button:hover { text-decoration: underline; }
+.note, figcaption { color: var(--muted); font-size: .9rem; }
+.stage { margin: 0; }
+.stage > img, .features > img { width: 100%; border-radius: .75rem; box-shadow: 0 1.5rem 4rem color-mix(in srgb, var(--accent) 35%, transparent); }
+figcaption { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem; margin-top: 2rem; }
+.covers { display: flex; gap: .75rem; }
+.covers button { padding: 0; border: 0; background: none; border-radius: .25rem; cursor: pointer; opacity: .55; }
+.covers button[aria-pressed="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--bg), 0 0 0 5px var(--link); }
+.covers img { border-radius: .25rem; }
+
+.split { display: grid; gap: 3rem; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); }
+.split > * { min-width: 0; }
+
+.lyrics { background: var(--accent); color: #fff; padding-block: 5rem; transition: background-color .35s; }
+.lyrics a { color: #fff; }
+.lyrics :focus-visible { outline-color: #fff; }
+.tap ol { list-style: none; margin: 0 0 1.5rem; padding: 0; text-align: center; font-size: 1.25rem; font-weight: 600; }
+.tap li { padding-block: .35rem; opacity: .72; transition: opacity .2s, font-size .2s; }
+.tap li.current { opacity: 1; font-size: 1.6rem; font-weight: 800; }
+.tapbar { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+.tapbar button {
+  font: inherit; color: #fff; background: rgb(255 255 255 / .16); border: 0; border-radius: .5rem;
+  padding: .5rem 1rem; cursor: pointer;
+}
+.tapbar button:hover { background: rgb(255 255 255 / .26); }
+output { flex-basis: 100%; text-align: center; font-size: .9rem; }
+
+kbd { font: inherit; font-size: .85em; border: 1px solid currentColor; border-radius: .25rem; padding: 0 .4em; }
+
+.features { padding-block: 5rem; }
+.features > img { margin-block: 2rem 3rem; }
+dl { display: grid; gap: 2rem 3rem; margin: 0; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
+dt { font-weight: 700; }
+dd { margin: .25rem 0 0; color: var(--muted); }
+
+.install { padding-bottom: 5rem; }
+pre { background: var(--panel); padding: 1rem; border-radius: .5rem; overflow-x: auto; font-size: .875rem; }
+code { font-family: "Noto Sans Mono", ui-monospace, monospace; font-size: .92em; }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; padding-block: 2rem; color: var(--muted); font-size: .9rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}
