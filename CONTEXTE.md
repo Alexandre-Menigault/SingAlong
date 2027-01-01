@@ -41,12 +41,10 @@ Les 5 lots du plan sont terminés, ainsi que la publication des paroles.
 Dernières vérifications : `fmt` et `clippy` propres ; 47 tests réussis (37 cœur, 1 traduction, 9 interface)
 et 1 ignoré volontairement (mesure de la durée de la preuve de travail).
 
-**Limites des vérifications**
-- LRCLIB n'était pas joignable depuis l'environnement de développement : recherche et publication ont été
-  testées avec un faux serveur local. Un essai contre le vrai service reste à faire.
-- L'affichage a été vérifié sur un écran virtuel sans gestionnaire de fenêtres. À tester sous KDE Wayland :
-  masquage et retour de la fenêtre principale avec le mini-lecteur, option « toujours au premier plan »
-  (sinon « Conserver au-dessus des autres » dans KWin).
+**Validé en conditions réelles** (1er janvier 2027) : le mini-lecteur, la couleur tirée de la pochette, ainsi
+que la recherche et la publication des paroles fonctionnent.
+
+**Limites connues**
 - Sous KDE Plasma, relancer l'application met en valeur son entrée dans la barre des tâches sans la
   ramener au premier plan.
 
@@ -135,13 +133,8 @@ cargo run -p singalong-ui --release
 - Toute chaîne affichée doit être ajoutée à `crates/core/i18n/fr/LC_MESSAGES/singalong-ui.po`, sinon le
   test `i18n_coverage` échoue.
 - Reconstruire aussi la CLI après un ajout de préférence : un ancien binaire efface les nouveaux champs.
-- Le dossier n'est pas un dépôt Git dans l'environnement de développement ; chaque livraison est un zip.
+- Le projet est un dépôt Git ; la branche principale est `main`.
 
 ## Prochaines étapes
 
-Aucun développement n'est en attente. Propositions :
-
-1. Tester sous KDE le mini-lecteur et la couleur des pochettes.
-2. Essayer la recherche et la publication sur le vrai LRCLIB (publier uniquement des paroles correctes,
-   l'envoi est public).
-3. Plus tard, si souhaité : égaliseur, puis édition des tags.
+Aucun développement n'est en attente. Plus tard, si souhaité : égaliseur, puis édition des tags.
